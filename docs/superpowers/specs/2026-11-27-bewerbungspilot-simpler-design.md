@@ -112,7 +112,7 @@ People who already finished the welcome steps see no change.
 
 ### 7.1 Starting it
 - On Offers (tabs New and Favourites) each card gets a checkbox. With ≥1 ticked a bar appears at the bottom:
-  **Prepare applications (N)** · Clear. Maximum 20 per batch (AI allowance); more ticked → the button says so.
+  **Prepare applications (N)** · Clear. Maximum 10 per batch (Robert, 2026-11-27; AI allowance); more ticked → the button says so. Adding to a running batch also stops at 10 waiting or running items.
 - A single card's menu also has **Prepare application** — a batch of one, same path.
 - Before the first batch: if the profile is not ready (sections not confirmed) the existing readiness message appears;
   if no attachment was ever chosen, one question "Attach documents to every application?" with the existing document
@@ -217,7 +217,7 @@ To: jobs@akkodis.example · found automatically – please check     [Change]
   running, offline/failed/skip), the "still online" check per source (AA, feed, pasted link: 404, redirect home, title
   missing, network error).
 - Web: "Here is what we read" (All correct confirms all sections, Change returns, unsure-field list), checkbox bar and
-  20-limit, progress line, review queue (send → next, skip, edit → back, captcha line, mailbox-at-first-send, website
+  10-limit, progress line, review queue (send → next, skip, edit → back, captcha line, mailbox-at-first-send, website
   application, one-page rule).
 - e2e (fake AI + fake mail): new person with a CV → All correct → first search → tick 3 offers (one gone) → queue → send 1,
   skip 1 → Applications shows 1 sent, 1 draft, 1 offer in "No longer online".
