@@ -34,6 +34,10 @@ Goal: lower the entry threshold across the whole newcomer path (welcome steps �
   the letter; the person sees the ready package and "Check and send". Review before sending stays mandatory.
 - Working style (Robert): **choose several offers, then send as a batch** — also how he expects normal users to work.
 
+## Decided 2026-11-27
+- Batch flow played back and confirmed ("все правильно"): tick several cards → "Prepare applications (N)" → background preparation one by one with a progress line → offers that are gone listed apart ("Hide" / "Create anyway") → captcha-only contact: package with "Sehr geehrte Damen und Herren" + one optional line.
+- Review of a batch: **A, one by one** — each letter in turn with Send / Edit / Skip; after Send the next one opens right away. Nothing is sent unread.
+
 ## Next (continue with "продовжуй")
 - Play back the batch flow: select several cards → "Prepare applications (N)" → background preparation one by one
   (alive check, contact, facts, letter) → a review queue: each package shown in turn with "Send" / "Edit" / "Skip";
