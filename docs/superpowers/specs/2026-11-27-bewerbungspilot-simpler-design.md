@@ -59,7 +59,7 @@ Robert picked 1 because the batch must survive a closed tab, and the new entry f
 
 ## 5. Decided by Robert
 
-- Entry = variant C (section 6).
+- Entry = variant C (section 6); stories: one required + one optional, confirmed on the same screen (variant A).
 - Offer no longer online at preparation → **no package**; the offer goes to a "No longer online" list with **Hide** /
   **Create anyway**.
 - Contact only behind the Arbeitsagentur captcha → package is created with "Sehr geehrte Damen und Herren"; one optional
@@ -97,9 +97,12 @@ documents) → email → done. New:
      All correct still works (the person decided).
    - Job titles: proposed by the existing "similar titles" task (0.14.0) from the CV (past jobs, degree, skills), at most 3
      pre-filled; city and radius from the address in the CV (no AI). Editable right there.
-5. **One or two questions** for stories — the first two of the existing story questions, each with **Skip**. Skipping
-   both is fine: letters are then written from the CV (today's `noStories` warning); the app reminds once later (a
-   dismissible line on the Applications page after the first sent package).
+5. **One story, required; a second one optional** (Robert, 2026-11-27: variant A). The rule "a package needs one
+   confirmed story that may be told" (`assertPackageReady`) stays — letters tell what the person did, not the CV.
+   - The first existing story question is shown; the person answers in a few sentences (no Skip on this one).
+   - The existing story structuring (`/api/profile/stories/structure`) turns the answer into a story, shown on the same
+     screen with **Yes, this is true** (confirms it, disclosure "may be told") and **Change** (edit the text inline).
+   - Then the second question with **Skip**; answered → same structuring and confirmation.
 6. **Done** → the app starts the first search by itself and opens Offers with the search progress.
 
 Removed from the welcome steps: mailbox (→ first send), documents/attachments (→ first package), photo (→ profile only).
