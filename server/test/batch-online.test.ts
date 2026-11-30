@@ -47,6 +47,14 @@ describe('checkOnline (0.16.0, spec 7.2 step 1)', () => {
     expect(await checkOnline(pasted(), { source: unusedSource, reader: rd.r, logger: nullLogger }, signal())).toBe('gone');
     expect(rd.close).toHaveBeenCalled();
   });
+  it('asks the reader for a session that ends in the future (an absolute deadline, ~25 s from now)', async () => {
+    const rd = reader(async () => page('https://jobs.example.de/stelle/42', TITLE));
+    const before = Date.now();
+    await checkOnline(pasted(), { source: unusedSource, reader: rd.r, logger: nullLogger }, signal());
+    const deadline = rd.session.mock.calls[0][1] as number;
+    expect(deadline).toBeGreaterThanOrEqual(before + 20_000);
+    expect(deadline).toBeLessThanOrEqual(Date.now() + 30_000);
+  });
   it('pasted link redirected to the board home or its search → gone', async () => {
     for (const to of ['https://jobs.example.de/', 'https://jobs.example.de/suche', 'https://jobs.example.de/jobs/']) {
       const rd = reader(async () => page(to, `Alle Jobs. ${TITLE}`));

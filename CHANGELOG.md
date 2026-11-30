@@ -2,6 +2,19 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.16.0
+
+- **A shorter start.** Upload your CV, look at one screen "Is this right?" with everything the AI helper read (change
+  what is wrong, press **All correct**), answer one question for a story — and the first search runs by itself. No CV?
+  **I have no CV** takes the full step-by-step setup. The mailbox is asked for at the first sending, documents to attach
+  at the first applications.
+- **Applications as a batch.** Tick up to 10 offers and press **Prepare applications**. The app first checks that each
+  offer is still online (an offer that is gone is not prepared — you can hide it or create it anyway), then writes the
+  letters one by one in the background; a line at the top shows the progress, even after the tab or the app was closed.
+- **Review one by one.** **Review now** opens the first ready application: letter and CV, who it goes to, then
+  **Send**, **Edit** or **Skip** — after sending, the next one opens by itself. Applications without an employer email can
+  be marked as submitted on the website. Every card also has **Prepare application** for a single offer.
+
 ## What's new in 0.15.0
 
 - **Bewerbungsnachweis.** If your Maßnahme, the Jobcenter or the Agentur für Arbeit wants a list of your applications,

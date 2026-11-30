@@ -19,8 +19,9 @@ feedback, one-click updates, a demo and interview preparation. Six languages: У
 4. **Try the demo** (optional): one click shows the whole app with the sample person Max Mustermann — no AI helper,
    no mailbox, none of your data. Without that click the app starts empty, for your own profile; the button stays in
    the top bar after setup too.
-5. **Set it up for yourself:** choose your AI helper, upload your CV, check your profile and connect your mailbox.
-   The app walks you through every step.
+5. **Set it up for yourself:** choose your AI helper, upload your CV and check the one summary screen. The first search
+   runs by itself; tick the offers you like, press **Prepare applications** and review them one by one. The mailbox is
+   connected at the first sending.
 
 ![The first setup step with the «Try the demo» button](docs/images/01-welcome.png)
 
@@ -75,6 +76,19 @@ The update banner has an **Update now** button (it really works from 0.12.1): th
 project's GitHub Releases, checks its checksum (published in `version.json`), saves a backup of your data, installs the new
 version and restarts. If anything fails, the old version keeps working and you are told why. If you have 0.12.0 or
 older, install 0.12.1 by hand once (download it from the banner or the Releases page); after that updates are one click.
+
+### What's new in 0.16.0
+
+- **A shorter start.** Upload your CV, look at one screen "Is this right?" with everything the AI helper read (change
+  what is wrong, press **All correct**), answer one question for a story — and the first search runs by itself. No CV?
+  **I have no CV** takes the full step-by-step setup. The mailbox is asked for at the first sending, documents to attach
+  at the first applications.
+- **Applications as a batch.** Tick up to 10 offers and press **Prepare applications**. The app first checks that each
+  offer is still online (an offer that is gone is not prepared — you can hide it or create it anyway), then writes the
+  letters one by one in the background; a line at the top shows the progress, even after the tab or the app was closed.
+- **Review one by one.** **Review now** opens the first ready application: letter and CV, who it goes to, then
+  **Send**, **Edit** or **Skip** — after sending, the next one opens by itself. Applications without an employer email can
+  be marked as submitted on the website. Every card also has **Prepare application** for a single offer.
 
 ### What's new in 0.15.0
 

@@ -30,7 +30,8 @@ function landedOnListing(original: string, final: string): boolean {
 }
 
 async function pastedLink(v: Vacancy, d: OnlineDeps, signal: AbortSignal): Promise<OnlineResult> {
-  const session = await d.reader.session(signal, PAGE_DEADLINE_MS, 'background');
+  // The reader takes an absolute deadline (a time stamp), not a duration.
+  const session = await d.reader.session(signal, Date.now() + PAGE_DEADLINE_MS, 'background');
   try {
     const read = await session.open(v.url);
     if (landedOnListing(v.url, read.url)) return 'gone';

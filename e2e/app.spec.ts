@@ -70,6 +70,9 @@ test('welcome steps: AI helper, profile from a CV, stories, a document and the m
   await page.getByRole('button', { name: 'Choose' }).first().click();
   await next().click();
 
+  // The full profile steps (0.16.0: the short ones are the default; this person takes the long way).
+  await page.getByRole('button', { name: 'I have no CV' }).click();
+
   // Profile from the CV, every section confirmed.
   await page.locator('input[type=file]').first().setInputFiles(fixture('cv.pdf'));
   await expect(page.getByRole('heading', { name: 'Check your details' })).toBeVisible();
@@ -586,6 +589,94 @@ test('similar titles are added only when ticked; a followed company brings its f
   await expect(card.getByText("from the company's careers page")).toBeVisible();
   await expect(card.getByText('Beispielwerk Digital GmbH')).toBeVisible();
   await expect(page.getByRole('article').filter({ hasText: 'Buchhalter' })).toHaveCount(0);
+});
+
+test('0.16.0: short welcome steps, then three offers prepared as a batch and reviewed one by one', async ({ browser }: { browser: Browser }) => {
+  let second: Awaited<ReturnType<typeof startApp>> | null = null;
+  let visitor: BrowserContext | null = null;
+  try {
+    const app = (second = await startApp());
+    const ctx = (visitor = await browser.newContext({ locale: 'en-US' }));
+    const p = await ctx.newPage();
+    await p.goto(`${app.url}/open?key=${encodeURIComponent(app.key)}`);
+    await p.getByRole('button', { name: 'Next' }).click();
+    await p.getByRole('button', { name: 'Choose' }).first().click();
+    await p.getByRole('button', { name: 'Next', exact: true }).first().click();
+
+    // CV → one summary screen → "All correct".
+    await p.locator('input[type=file]').first().setInputFiles(fixture('cv.pdf'));
+    await expect(p.getByRole('heading', { name: 'Is this right?' })).toBeVisible({ timeout: 60_000 });
+    const allCorrect = p.getByRole('button', { name: 'All correct' });
+    await expect(allCorrect).toBeEnabled({ timeout: 30_000 });
+    await allCorrect.click();
+
+    // One story: the first question has no Skip; the second one is skipped.
+    await expect(p.getByText('Which project are you most proud of, and for whom was it?')).toBeVisible({ timeout: 60_000 });
+    await expect(p.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+    await p.getByRole('textbox', { name: 'Your answer' }).fill('A website for a dental practice, built from a professional design template.');
+    await p.getByRole('button', { name: 'Turn into a story' }).click();
+    await p.getByRole('button', { name: 'Yes, this is true' }).click({ timeout: 60_000 });
+    await p.getByRole('button', { name: 'Skip' }).click();
+    await p.getByRole('button', { name: 'Next', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Show me the offers' }).click();
+    await expect(p.getByRole('heading', { name: 'Job offers', level: 1 })).toBeVisible();
+
+    // Three offers: two pasted texts with an employer email, one link that is taken down right after adding.
+    const add = (body: Record<string, string>) => p.evaluate(async (b) => {
+      const res = await fetch('/api/vacancies/manual', { method: 'POST', headers: { 'content-type': 'application/json', 'x-bp-client': '1' }, body: JSON.stringify(b) });
+      if (!res.ok) throw new Error(`add: ${res.status} ${await res.text()}`);
+    }, body);
+    const offer = (title: string, company: string, email: string) => `${title}\n${company}\n10115 Berlin\n${'Wir suchen Verstärkung für unser Web-Team und bauen Online-Shops für den Handel. '.repeat(4)}\nBewerbung an ${email}`;
+    await add({ text: offer('Frontend-Entwickler (m/w/d)', 'Alpha Web GmbH', 'jobs@alpha.example') });
+    await add({ text: offer('Webentwickler WordPress (m/w/d)', 'Beta Medien GmbH', 'karriere@beta.example') });
+    await add({ url: `${app.testPages}/jobs/bald-weg` });
+    await p.reload();
+    const boxes = p.locator('input.vacancy__select');
+    await expect(boxes).toHaveCount(3);
+    for (const title of ['Frontend-Entwickler (m/w/d)', 'Webentwickler WordPress (m/w/d)']) {
+      await p.getByRole('checkbox', { name: `Select ${title}` }).check();
+    }
+    const rest = p.locator('input.vacancy__select:not(:checked)');
+    await rest.first().check();
+    await p.getByRole('button', { name: 'Prepare applications (3)' }).click();
+    await expect(p.getByText('Attach documents to every application?')).toBeVisible();
+    await p.getByRole('button', { name: 'Not now' }).click();
+
+    // The progress line, then the queue.
+    const batchStates = () => p.evaluate(async () => JSON.stringify((await (await fetch('/api/batch')).json() as { batch: { running: boolean; paused: unknown; items: { state: string; error: unknown }[] } | null }).batch));
+    await expect.poll(batchStates, { timeout: 120_000 }).toMatch(/"running":false/);
+    await expect(p.getByText('Applications ready to review: 2')).toBeVisible({ timeout: 10_000 });
+    await p.getByRole('link', { name: 'Review now' }).click();
+    await expect(p.getByRole('heading', { name: /Application 1 of 2 · Alpha Web GmbH/ })).toBeVisible();
+    await expect(p.getByText('No longer online (1)')).toBeVisible();
+
+    // Send the first: no mailbox yet → the mail setup comes first, then the send window.
+    await p.getByRole('button', { name: 'Send', exact: true }).click();
+    await p.getByRole('textbox', { name: 'Your email address' }).fill('max.mustermann@example.com');
+    await p.getByRole('textbox', { name: 'Outgoing mail server (SMTP)' }).fill('smtp.example.com');
+    await p.getByRole('button', { name: 'Next', exact: true }).first().click();
+    await p.getByRole('textbox', { name: /^Password/ }).fill('fake-app-password');
+    await p.getByRole('button', { name: 'Next', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Send a test email and save' }).click();
+    const dialog = p.getByRole('dialog');
+    await expect(dialog.getByRole('textbox', { name: /^To/ })).toHaveValue('jobs@alpha.example', { timeout: 30_000 });
+    await dialog.getByRole('button', { name: 'Send', exact: true }).click();
+
+    // The next one opens by itself; skip it.
+    await expect(p.getByRole('heading', { name: /Application 2 of 2 · Beta Medien GmbH/ })).toBeVisible({ timeout: 30_000 });
+    await p.getByRole('button', { name: 'Skip', exact: true }).first().click();
+    await expect(p.getByText('All done: 1 sent, 1 skipped.')).toBeVisible();
+
+    const statuses = await p.evaluate(async () => ((await (await fetch('/api/applications')).json()) as { applications: { status: string }[] }).applications.map((a) => a.status).sort());
+    expect(statuses).toEqual(['draft', 'sent']);
+    const offline = await p.evaluate(async () => ((await (await fetch('/api/vacancies')).json()) as { vacancies: { offline?: boolean }[] }).vacancies.filter((v) => v.offline).length);
+    expect(offline).toBe(1);
+    await p.getByRole('button', { name: 'Done' }).click();
+    await expect(p.getByRole('heading', { name: 'Job offers', level: 1 })).toBeVisible();
+  } finally {
+    try { await visitor?.close(); } catch { /* the context is gone anyway */ }
+    await second?.stop();
+  }
 });
 
 test('without the launch key the app shows only the shortcut page', async ({ browser }: { browser: Browser }) => {

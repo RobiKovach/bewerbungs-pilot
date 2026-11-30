@@ -75,7 +75,16 @@ function serveFile(file: string): Promise<http.Server> {
 /** The fixture company site: a vacancy page and its Impressum; anything else is 404. */
 function servePages(dir: string): Promise<http.Server> {
   const routes: Record<string, string> = { '/jobs/webentwickler': 'job.html', '/impressum': 'impressum.html' };
+  // An offer that is taken down right after it was added (0.16.0): served once, then 404.
+  let goneServed = false;
   const server = http.createServer((req, res) => {
+    if ((req.url ?? '').split('?')[0] === '/jobs/bald-weg') {
+      if (goneServed) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found'); return; }
+      goneServed = true;
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(fs.readFileSync(path.join(dir, 'job.html')));
+      return;
+    }
     // A followed company's Lever board (0.14.0): one offer that fits the wishes, one that does not.
     if ((req.url ?? '').split('?')[0] === '/feeds/lever/beispielwerk') {
       res.writeHead(200, { 'content-type': 'application/json' });
