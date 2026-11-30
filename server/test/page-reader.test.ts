@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import puppeteer from 'puppeteer-core';
 import { findBrowser } from '../src/applications/pdf.js';
-import { allowRequest, BrowserPageReader, launchOptions, LOCKDOWN_SCRIPT, pageText } from '../src/vacancies/sources/page-reader.js';
+import { allowRequest, BrowserPageReader, launchOptions, LOCKDOWN_SCRIPT, pageText, isPageGone } from '../src/vacancies/sources/page-reader.js';
 import type { checkPublicUrl } from '../src/vacancies/sources/safe-address.js';
 
 type Check = typeof checkPublicUrl;
@@ -125,6 +125,16 @@ describe('BrowserPageReader with a fake browser', () => {
     const { r, log } = reader(fakeLaunch(async () => okResponse, 'Wir suchen dich. '.repeat(20)), { minChars: 200 });
     expect(await r.read('https://jobs.example.de/1', new AbortController().signal)).toContain('Wir suchen dich.');
     expect(log.mock.calls).toEqual([['vacancy.pageRead', { host: 'jobs.example.de', result: 'ok' }]]);
+  });
+
+  it('404 and 410 mean the page is gone; other errors stay plain unreadable (0.16.0)', async () => {
+    for (const [status, gone] of [[404, true], [410, true], [500, false], [403, false]] as const) {
+      const { r } = reader(fakeLaunch(async () => ({ ok: () => false, status: () => status }), 'x'.repeat(300)), { minChars: 200 });
+      const err = await r.read('https://jobs.example.de/1', new AbortController().signal).catch((e: unknown) => e);
+      expect(err).toMatchObject({ code: 'BAD_REQUEST', reason: 'pageUnreadable' });
+      expect(isPageGone(err)).toBe(gone);
+    }
+    expect(isPageGone(new Error('status 404'))).toBe(false);
   });
 
   it('a browser error keeps only its short net::ERR code, never the link', async () => {

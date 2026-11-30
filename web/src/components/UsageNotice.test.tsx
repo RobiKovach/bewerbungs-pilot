@@ -4,14 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { SettingsProvider } from '../settings';
 import { mockFetch } from '../test/fetchMock';
 import { baseSettings, settingsRoutes } from '../test/fixtures';
-import type { Settings } from '../types';
 import { UsageNotice } from './UsageNotice';
 
 const TEXT = /Once a day the app anonymously reports that it is used/;
 const health = (demo: boolean) => () => ({ body: { ok: true, app: 'BewerbungsPilot', version: '0.11.0', ...(demo ? { demo: true } : {}) } });
 const settle = () => new Promise((r) => setTimeout(r, 80));
 
-function setup(over: Partial<Settings>, demo = false) {
+function setup(over: Parameters<typeof baseSettings>[0], demo = false) {
   const server = settingsRoutes(baseSettings(over));
   mockFetch({ ...server.routes, 'GET /api/health': health(demo) });
   render(<SettingsProvider><UsageNotice /></SettingsProvider>);

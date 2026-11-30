@@ -35,7 +35,7 @@ describe('settings v5 — usage', () => {
     const dir = tmpDir();
     fs.writeFileSync(file(dir), JSON.stringify({ schemaVersion: 4, language: 'de', updates: { check: false, dismissedVersion: null } }));
     const first = load(dir);
-    expect(first).toMatchObject({ schemaVersion: 5, language: 'de', updates: { check: false }, usage: { ping: true, noticeShown: false } });
+    expect(first).toMatchObject({ schemaVersion: 6, language: 'de', updates: { check: false }, usage: { ping: true, noticeShown: false } });
     expect(first.usage.installId).toMatch(UUID_V4);
     expect(load(dir).usage.installId).toBe(first.usage.installId);
     expect(JSON.parse(fs.readFileSync(file(dir), 'utf8')).usage.installId).toBe(first.usage.installId);

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { resolveDataRoot, dataPaths, ensureDataDirs } from '../src/data/paths.js';
 import { writeJsonAtomic, readJson, CorruptJsonError } from '../src/data/atomic.js';
-import { SettingsStore, DEFAULT_SETTINGS, ONBOARDING_STEP_ORDER } from '../src/data/settings.js';
+import { SettingsStore, DEFAULT_SETTINGS, ONBOARDING_STEP_ORDER, SIMPLE_STEP_ORDER } from '../src/data/settings.js';
 import { AppError } from '../src/errors.js';
 
 // Spaces + Cyrillic on purpose: real users have folders like C:\Users\Ольга Коваль\.
@@ -66,7 +66,7 @@ describe('SettingsStore', () => {
     const store = new SettingsStore(file, (event) => warnings.push(event));
     expect(store.load()).toEqual({ ...DEFAULT_SETTINGS, usage: { ...DEFAULT_SETTINGS.usage, installId: store.get().usage.installId } });
     // The corrupt file is moved away; a fresh one with the new install id is written in its place.
-    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({ schemaVersion: 5, language: null });
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({ schemaVersion: 6, language: null });
     expect(fs.readdirSync(dir).some((f) => f.startsWith('settings.corrupt-'))).toBe(true);
     expect(warnings).toEqual(['settings_corrupt']);
   });
@@ -75,7 +75,7 @@ describe('SettingsStore', () => {
     fs.writeFileSync(file, JSON.stringify({ language: 'fr', onboarding: { completed: true } }));
     const s = new SettingsStore(file).load();
     expect(s.language).toBeNull();
-    expect(s.onboarding).toEqual({ currentStep: null, completed: true });
+    expect(s.onboarding).toEqual({ currentStep: null, completed: true, flow: 'classic', attachmentsAsked: false });
     expect(s.llm.timeoutSec).toBe(180);
   });
   it('persists patches and merges onboarding fields', () => {
@@ -86,7 +86,7 @@ describe('SettingsStore', () => {
     store.patch({ onboarding: { completed: true } });
     const reloaded = new SettingsStore(file).load();
     expect(reloaded.language).toBe('uk');
-    expect(reloaded.onboarding).toEqual({ currentStep: 'claude', completed: true });
+    expect(reloaded.onboarding).toEqual({ currentStep: 'claude', completed: true, flow: 'simple', attachmentsAsked: false });
   });
   it('reports DATA_WRITE_FAILED when the file cannot be written', () => {
     const dir = tempRoot();
@@ -167,7 +167,7 @@ describe('settings v2 — llm.provider', () => {
   it('a v1 file with completed onboarding becomes claude', () => {
     const dir = tmpDir();
     write(dir, { schemaVersion: 1, language: 'uk', onboarding: { currentStep: null, completed: true }, llm: { timeoutSec: 180 } });
-    expect(load(dir)).toMatchObject({ schemaVersion: 5, llm: { timeoutSec: 180, provider: 'claude' } });
+    expect(load(dir)).toMatchObject({ schemaVersion: 6, llm: { timeoutSec: 180, provider: 'claude' } });
   });
   it('a v1 file without completed onboarding gets null', () => {
     const dir = tmpDir();
@@ -219,7 +219,7 @@ describe('settings v3 — updates', () => {
   const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bp-set3-'));
 
   it('defaults to checking, nothing dismissed', () => {
-    expect(DEFAULT_SETTINGS.schemaVersion).toBe(5);
+    expect(DEFAULT_SETTINGS.schemaVersion).toBe(6);
     expect(DEFAULT_SETTINGS.updates).toEqual({ check: true, dismissedVersion: null });
   });
   it('a v2 file becomes v3 with the check on; provider and the rest unchanged', () => {
@@ -227,7 +227,7 @@ describe('settings v3 — updates', () => {
     const mail = { kind: 'google', address: 'a@x.de', senderName: 'Max', provider: 'gmail' };
     write(dir, { schemaVersion: 2, language: 'uk', onboarding: { currentStep: null, completed: true }, llm: { timeoutSec: 240, provider: 'chatgpt' }, vacancies: { publishedWithinDays: 7 }, mail });
     expect(load(dir)).toEqual({
-      schemaVersion: 5, language: 'uk', onboarding: { currentStep: null, completed: true }, llm: { timeoutSec: 240, provider: 'chatgpt' },
+      schemaVersion: 6, language: 'uk', onboarding: { currentStep: null, completed: true, flow: 'classic', attachmentsAsked: false }, llm: { timeoutSec: 240, provider: 'chatgpt' },
       vacancies: { publishedWithinDays: 7, dailySearch: false }, mail, updates: { check: true, dismissedVersion: null }, backups: { folder: null }, usage: { ping: true, installId: expect.any(String), noticeShown: false },
     });
     // v2 with completed onboarding and no provider stays null — the v1 rule applies to neither v2 nor v3.
@@ -239,7 +239,7 @@ describe('settings v3 — updates', () => {
   it('a v1 file goes straight to v3 (provider rule as before)', () => {
     const dir = tmpDir();
     write(dir, { schemaVersion: 1, onboarding: { currentStep: null, completed: true } });
-    expect(load(dir)).toMatchObject({ schemaVersion: 5, llm: { provider: 'claude' }, updates: { check: true, dismissedVersion: null } });
+    expect(load(dir)).toMatchObject({ schemaVersion: 6, llm: { provider: 'claude' }, updates: { check: true, dismissedVersion: null } });
   });
   it('a v3 file keeps its values; broken values fall back', () => {
     const dir = tmpDir();
@@ -256,5 +256,58 @@ describe('settings v3 — updates', () => {
     expect(s.patch({ updates: { check: false } }).updates).toEqual({ check: false, dismissedVersion: '0.9.1' });
     expect(load(dir).updates).toEqual({ check: false, dismissedVersion: '0.9.1' });
     expect(s.patch({ language: 'de' }).updates).toEqual({ check: false, dismissedVersion: '0.9.1' });
+  });
+});
+
+describe('settings v6 — onboarding flow (0.16.0)', () => {
+  const write = (dir: string, doc: unknown) => fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify(doc));
+  const load = (dir: string) => new SettingsStore(path.join(dir, 'settings.json')).load();
+  const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bp-set6-'));
+  const v5 = (onboarding: unknown) => ({ schemaVersion: 5, onboarding, llm: { timeoutSec: 180, provider: 'claude' } });
+
+  it('no file: the simple flow, attachments not asked yet', () => {
+    expect(load(tmpDir()).onboarding).toEqual({ currentStep: null, completed: false, flow: 'simple', attachmentsAsked: false });
+    expect(DEFAULT_SETTINGS.schemaVersion).toBe(6);
+  });
+  it('a v5 file with finished welcome steps keeps the classic flow', () => {
+    const dir = tmpDir();
+    write(dir, v5({ currentStep: null, completed: true }));
+    expect(load(dir).onboarding).toMatchObject({ flow: 'classic', attachmentsAsked: false });
+  });
+  it('a v5 file mid-way at profile or email stays classic', () => {
+    const dir = tmpDir();
+    for (const step of ['profile', 'email', 'done']) {
+      write(dir, v5({ currentStep: step, completed: false }));
+      expect(load(dir).onboarding.flow).toBe('classic');
+    }
+  });
+  it('a v5 file not past the AI helper step gets the simple flow', () => {
+    const dir = tmpDir();
+    for (const step of [null, 'welcome', 'claude']) {
+      write(dir, v5({ currentStep: step, completed: false }));
+      expect(load(dir).onboarding.flow).toBe('simple');
+    }
+  });
+  it('a v6 file keeps flow and attachmentsAsked; an unknown flow falls back', () => {
+    const dir = tmpDir();
+    write(dir, { schemaVersion: 6, onboarding: { currentStep: 'read', completed: false, flow: 'simple', attachmentsAsked: true } });
+    expect(load(dir).onboarding).toEqual({ currentStep: 'read', completed: false, flow: 'simple', attachmentsAsked: true });
+    write(dir, { schemaVersion: 6, onboarding: { currentStep: null, completed: true, flow: 'classic', attachmentsAsked: false } });
+    expect(load(dir).onboarding.flow).toBe('classic');
+    write(dir, { schemaVersion: 6, onboarding: { currentStep: null, completed: false, flow: 'odd' } });
+    expect(load(dir).onboarding.flow).toBe('simple');
+    write(dir, { schemaVersion: 6, onboarding: { currentStep: null, completed: true, flow: 'odd' } });
+    expect(load(dir).onboarding.flow).toBe('classic');
+  });
+  it('load rewrites a v5 file as v6; patch sets the new fields', () => {
+    const dir = tmpDir();
+    write(dir, v5({ currentStep: null, completed: true }));
+    const s = new SettingsStore(path.join(dir, 'settings.json'));
+    s.load();
+    expect(JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).schemaVersion).toBe(6);
+    expect(s.patch({ onboarding: { attachmentsAsked: true } }).onboarding).toMatchObject({ flow: 'classic', attachmentsAsked: true, completed: true });
+  });
+  it('the simple step order is exported', () => {
+    expect(SIMPLE_STEP_ORDER).toEqual(['welcome', 'claude', 'cv', 'read', 'story', 'done']);
   });
 });

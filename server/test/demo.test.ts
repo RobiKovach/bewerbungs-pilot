@@ -45,7 +45,7 @@ describe('demo data (spec 0.10.0: «Try the demo»)', () => {
 
     const settings = s.settings.get();
     expect(settings.language).toBe('de');
-    expect(settings.onboarding).toEqual({ currentStep: null, completed: true });
+    expect(settings.onboarding).toEqual({ currentStep: null, completed: true, flow: 'simple', attachmentsAsked: false });
     expect(settings.llm.provider).toBe('claude');
     expect(settings.mail).toMatchObject({ kind: 'smtp', address: 'max.mustermann@example.com' });
     expect(await s.secrets.load()).not.toBeNull();

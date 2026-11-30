@@ -12,11 +12,13 @@ export interface GoogleSignInStatus { state: 'idle' | 'pending' | 'ready' | 'can
 export interface MailSettingsView { mail: MailSettings | null; passwordSaved: boolean }
 
 export type ProviderId = 'claude' | 'chatgpt';
+export type OnboardingFlow = 'classic' | 'simple';
 
 export interface Settings {
-  schemaVersion: 5;
+  schemaVersion: 6;
   language: Language | null;
-  onboarding: { currentStep: string | null; completed: boolean };
+  /** flow (0.16.0): 'simple' = the short welcome steps; people who finished the old ones keep 'classic'. attachmentsAsked: the one question before the first batch was answered. */
+  onboarding: { currentStep: string | null; completed: boolean; flow: OnboardingFlow; attachmentsAsked: boolean };
   llm: { timeoutSec: number; provider: ProviderId | null };
   /** dailySearch (0.14.0): one automatic search a day while the app is open; off unless switched on. */
   vacancies: { publishedWithinDays: PublishedWithinDays; dailySearch: boolean };

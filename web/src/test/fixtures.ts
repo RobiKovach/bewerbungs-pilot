@@ -1,9 +1,10 @@
 import type { Settings, SettingsPatch } from '../types';
 import type { RouteHandler } from './fetchMock';
 
-export function baseSettings(over: Partial<Settings> = {}): Settings {
+/** onboarding is merged, not replaced: tests name only the fields they care about (classic flow unless they say). */
+export function baseSettings({ onboarding, ...over }: Partial<Omit<Settings, 'onboarding'>> & { onboarding?: Partial<Settings['onboarding']> } = {}): Settings {
   return {
-    schemaVersion: 5, language: 'en', onboarding: { currentStep: null, completed: true }, llm: { timeoutSec: 180, provider: 'claude' },
+    schemaVersion: 6, language: 'en', onboarding: { currentStep: null, completed: true, flow: 'classic', attachmentsAsked: true, ...onboarding }, llm: { timeoutSec: 180, provider: 'claude' },
     vacancies: { publishedWithinDays: 14, dailySearch: false }, mail: null, updates: { check: true, dismissedVersion: null }, backups: { folder: null }, usage: { ping: true, noticeShown: false }, ...over,
   };
 }

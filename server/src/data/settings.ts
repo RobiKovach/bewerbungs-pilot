@@ -17,13 +17,17 @@ export const PROVIDER_IDS = ['claude', 'chatgpt'] as const satisfies readonly Pr
 /** Onboarding step ids in order — the same list as web/src/onboarding/steps.ts (a server test keeps them in sync;
  *  0.7.x used the same ids and order). */
 export const ONBOARDING_STEP_ORDER = ['welcome', 'claude', 'profile', 'email', 'done'] as const;
+/** The short welcome steps (0.16.0) — the same list as SIMPLE_STEPS in web/src/onboarding/steps.ts. */
+export const SIMPLE_STEP_ORDER = ['welcome', 'claude', 'cv', 'read', 'story', 'done'] as const;
+/** v5 people at one of these steps were already inside the old profile/email steps: they keep that flow. */
+const CLASSIC_ONLY_STEPS: readonly string[] = ['profile', 'email', 'done'];
 /** v1 (0.7.x) people at one of these steps had already passed the Claude check — the 0.7.x installer always set up Claude. */
 const STEPS_AFTER_CLAUDE: readonly string[] = ONBOARDING_STEP_ORDER.slice(ONBOARDING_STEP_ORDER.indexOf('claude') + 1);
 
 export const DEFAULT_SETTINGS: Settings = {
-  schemaVersion: 5,
+  schemaVersion: 6,
   language: null,
-  onboarding: { currentStep: null, completed: false },
+  onboarding: { currentStep: null, completed: false, flow: 'simple', attachmentsAsked: false },
   llm: { timeoutSec: 180, provider: null },
   vacancies: { publishedWithinDays: 14, dailySearch: false },
   mail: null,
@@ -64,7 +68,7 @@ export class SettingsStore {
     this.current = normalize(raw);
     // The install id must be the same next time: write the file when the id (or the schema) was just made.
     const stored = raw && typeof raw === 'object' ? (raw as { schemaVersion?: unknown; usage?: { installId?: unknown } }) : null;
-    if (opts.persist !== false && (stored?.schemaVersion !== 5 || stored.usage?.installId !== this.current.usage.installId)) {
+    if (opts.persist !== false && (stored?.schemaVersion !== 6 || stored.usage?.installId !== this.current.usage.installId)) {
       try { writeJsonAtomic(this.file, this.current); } catch (err) { this.warn('settings_write_failed', { message: String(err) }); }
     }
     return this.get();
@@ -137,7 +141,7 @@ function normalize(raw: unknown): Settings {
   const r = raw as {
     schemaVersion?: unknown;
     language?: unknown;
-    onboarding?: { currentStep?: unknown; completed?: unknown };
+    onboarding?: { currentStep?: unknown; completed?: unknown; flow?: unknown; attachmentsAsked?: unknown };
     llm?: { timeoutSec?: unknown; provider?: unknown };
     vacancies?: { publishedWithinDays?: unknown; dailySearch?: unknown };
     mail?: unknown;
@@ -156,13 +160,15 @@ function normalize(raw: unknown): Settings {
   const dismissed = r.updates?.dismissedVersion;
   const folder = r.backups?.folder;
   const installId = r.usage?.installId;
+  const completed = r.onboarding?.completed === true;
+  const step = typeof r.onboarding?.currentStep === 'string' ? r.onboarding.currentStep : null;
+  // v5 → v6: whoever finished or is inside the old profile/email steps keeps them; everyone else gets the short ones.
+  const flow = r.onboarding?.flow === 'classic' || r.onboarding?.flow === 'simple' ? r.onboarding.flow
+    : completed || (step !== null && CLASSIC_ONLY_STEPS.includes(step)) ? 'classic' : 'simple';
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     language: lang,
-    onboarding: {
-      currentStep: typeof r.onboarding?.currentStep === 'string' ? r.onboarding.currentStep : null,
-      completed: r.onboarding?.completed === true,
-    },
+    onboarding: { currentStep: step, completed, flow, attachmentsAsked: r.onboarding?.attachmentsAsked === true },
     llm: { timeoutSec: typeof timeout === 'number' && timeout >= 30 ? timeout : d.llm.timeoutSec, provider },
     vacancies: {
       publishedWithinDays: PUBLISHED_WITHIN_DAYS.find((n) => n === r.vacancies?.publishedWithinDays) ?? d.vacancies.publishedWithinDays,

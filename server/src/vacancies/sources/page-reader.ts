@@ -76,6 +76,11 @@ export function launchOptions(executablePath: string, userDataDir: string, timeo
 const hostOf = (url: string) => { try { return new URL(url).hostname; } catch { return ''; } };
 const unreadable = (why: string) => new AppError('BAD_REQUEST', `page not readable: ${why}`, 'pageUnreadable');
 
+/** The page answered 404 or 410: the offer was taken down (0.16.0, the batch's "still online?" check). */
+export function isPageGone(err: unknown): boolean {
+  return err instanceof AppError && err.reason === 'pageUnreadable' && /: status 4(04|10)$/.test(err.detailsForLog);
+}
+
 /** Links taken from one page; the rest are ignored (a footer of a group of companies can hold hundreds). */
 export const MAX_LINKS = 300;
 const MAX_LINK_TEXT = 80;
