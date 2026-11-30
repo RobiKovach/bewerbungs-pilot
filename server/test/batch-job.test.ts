@@ -144,7 +144,7 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
   it('0.16.1: an offer hidden while it is checked stays hidden → skipped, no research, no package', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
-    const t = setup({ online: async () => { await gate; return 'online'; } });
+    const t = setup({ online: async () => { await gate; return 'online' as const; } });
     t.add('a');
     t.job.add(['a']);
     await vi.waitFor(() => expect(t.online).toHaveBeenCalledTimes(1));
@@ -160,7 +160,7 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
   it('0.16.1: a gone offer hidden while it is checked stays hidden → skipped, not offline', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
-    const t = setup({ online: async () => { await gate; return 'gone'; } });
+    const t = setup({ online: async () => { await gate; return 'gone' as const; } });
     t.add('a');
     t.job.add(['a']);
     await vi.waitFor(() => expect(t.online).toHaveBeenCalledTimes(1));

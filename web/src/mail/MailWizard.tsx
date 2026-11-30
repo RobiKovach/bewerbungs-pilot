@@ -37,16 +37,21 @@ export function MailWizard({ initial, onSaved, onCancel, pollMs }: Props) {
     return () => { alive = false; };
   }, []);
 
-  // The sender name starts as the profile's full name (only when nothing was saved before).
+  // The sender name and (since 0.16.1) the address start as the profile's (only what was not saved and not typed yet).
   useEffect(() => {
-    if (saved?.senderName) return;
+    if (saved?.senderName && saved.address) return;
     let alive = true;
     api.getProfile().then(
-      (v) => { if (alive) setSenderName((cur) => cur || v.profile.sections.personal.data.fullName); },
+      (v) => {
+        if (!alive) return;
+        const p = v.profile.sections.personal.data;
+        setSenderName((cur) => cur || p.fullName);
+        setAddress((cur) => cur || p.email.trim());
+      },
       () => {},
     );
     return () => { alive = false; };
-  }, [saved?.senderName]);
+  }, [saved?.senderName, saved?.address]);
 
   const domain = domainOf(address);
   const provider = domain ? providers?.find((p) => p.domains.includes(domain)) ?? null : null;

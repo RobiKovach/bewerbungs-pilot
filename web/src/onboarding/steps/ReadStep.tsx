@@ -59,7 +59,9 @@ function Body({ onNext }: StepProps) {
     );
   }
 
-  const unsure = CV_IDS.filter((id) => p.sections[id].aiFields.length > 0).map((id) => t(`profile.sections.${id}.title`));
+  const marked = CV_IDS.filter((id) => p.sections[id].aiFields.length > 0);
+  // A fresh CV marks every section: naming all five only repeats "look it over once" above (0.16.1).
+  const unsure = marked.length < CV_IDS.length ? marked.map((id) => t(`profile.sections.${id}.title`)) : [];
   const remoteOnly = wishes.remote === 'remote';
   const place = wishes.locations[0] ?? '';
   const ready = wishes.jobTitles.length > 0 && (remoteOnly || place.trim() !== '');

@@ -80,7 +80,7 @@ describe('ticking offers and the batch (0.16.0)', () => {
     } });
     expect(await screen.findByRole('checkbox', { name: `Select ${b.title}` })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: `Select ${c.title}` })).not.toBeInTheDocument());
-    expect(screen.queryByRole('checkbox', { name: `Select ${a.title}` })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: `Select ${a.title}` })).not.toBeInTheDocument());
   });
 
   it('"Prepare application" on a card starts a batch of one', async () => {

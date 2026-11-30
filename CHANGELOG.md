@@ -2,6 +2,18 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.16.1
+
+- An offer you hide while the batch checks it or writes its letter stays hidden and leaves the review queue.
+- No browser for the PDFs, or a profile that is no longer complete, stops the batch once with one message (and
+  **Continue**) instead of ten identical "Could not prepare" lines.
+- **Cancel** on a package you started never stops the package the batch is writing.
+- Ticking new offers after a finished batch keeps the offers that were gone from the board or could not be prepared,
+  so you can still decide about them.
+- The mailbox setup starts with the email address from your profile.
+- "Please look at" on the first summary only names sections when some of them still need a look, not all five after a
+  fresh CV.
+
 ## What's new in 0.16.0
 
 - **A shorter start.** Upload your CV, look at one screen "Is this right?" with everything the AI helper read (change

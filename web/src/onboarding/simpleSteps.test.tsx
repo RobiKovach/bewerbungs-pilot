@@ -71,6 +71,16 @@ describe('the short welcome steps (0.16.0)', () => {
     expect(await screen.findByText(/Please look at: Skills/)).toBeInTheDocument();
   });
 
+  it('0.16.1 read: every section marked (a fresh CV) → no "Please look at" line, it would only repeat the text above', async () => {
+    const all = profileWith((p) => {
+      for (const id of ['personal', 'education', 'experience', 'skills', 'languages'] as const) p.sections[id].aiFields = ['x'];
+      p.sections.wishes.data.jobTitles = ['Webentwickler'];
+    });
+    mount(<ReadStep stepId="read" onNext={() => {}} />, { 'POST /api/vacancies/similar-titles': () => ({ body: { titles: [] } }) }, all);
+    await screen.findByRole('button', { name: 'All correct' });
+    expect(screen.queryByText(/Please look at/)).toBeNull();
+  });
+
   it('read: no proposal → empty titles, the button waits for one', async () => {
     const { user } = mount(<ReadStep stepId="read" onNext={() => {}} />, {
       'POST /api/vacancies/similar-titles': () => ({ status: 400, body: { error: { code: 'WISHES_INCOMPLETE', detailsForLog: 'x' } } }),

@@ -59,6 +59,24 @@ describe('MailWizard', () => {
     expect(screen.getByLabelText('SSL/TLS (port 465)')).toBeChecked();
   });
 
+  it('0.16.1: nothing saved yet → the address starts as the profile email (and the provider is detected)', async () => {
+    routes({
+      'GET /api/profile': () => ({ body: viewOf(profileWith((p) => { p.sections.personal.data.fullName = 'Max Mustermann'; p.sections.personal.data.email = 'max@gmx.de'; })) }),
+    });
+    render(<MailWizard initial={none} onSaved={() => {}} />);
+    await waitFor(() => expect(screen.getByLabelText(/^Your email address/)).toHaveValue('max@gmx.de'));
+    expect(await screen.findByText('GMX detected')).toBeInTheDocument();
+  });
+
+  it('0.16.1: a saved address is never replaced by the profile email', async () => {
+    routes({
+      'GET /api/profile': () => ({ body: viewOf(profileWith((p) => { p.sections.personal.data.email = 'other@gmx.de'; })) }),
+    });
+    render(<MailWizard initial={connected} onSaved={() => {}} />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByLabelText(/^Your email address/)).toHaveValue('max@gmail.com');
+  });
+
   it('saves only through "Send a test email and save" and shows the result', async () => {
     const f = routes({ 'PUT /api/mail/settings': () => ({ body: connected }) });
     const user = userEvent.setup();
