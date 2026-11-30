@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "latest": "0.16.0",
+  "latest": "0.16.1",
   "released": "2026-11-30",
-  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.16.0",
-  "sha256": "42afce7a751bf7171c1c8c489674d0bf4fd13fd84bec2592da4069a9812da633",
+  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.16.1",
+  "sha256": "7d2b39b6b03526fa8843153345f2d0461534c20462f07b23ded85b8d45aa34e5",
   "notes": {
-    "uk": "Простіше: коротший старт із CV, заявки пачкою до 10 вакансій (з перевіркою, що вакансія ще на сайті) і перегляд по одній — відправити, змінити чи пропустити.",
-    "en": "Simpler: a shorter start from your CV, applications as a batch of up to 10 offers (checked to be still online) and a review one by one — send, edit or skip.",
-    "de": "Einfacher: ein kürzerer Start mit dem Lebenslauf, Bewerbungen als Stapel mit bis zu 10 Angeboten (geprüft, ob noch online) und Durchsehen einzeln — senden, ändern oder überspringen.",
-    "ru": "Проще: короткий старт с резюме, заявки пачкой до 10 вакансий (с проверкой, что вакансия ещё на сайте) и просмотр по одной — отправить, изменить или пропустить.",
-    "pl": "Prościej: krótszy start z CV, aplikacje w pakiecie do 10 ofert (ze sprawdzeniem, czy oferta jest jeszcze online) i przegląd po jednej — wyślij, zmień albo pomiń.",
-    "ro": "Mai simplu: un început mai scurt cu CV-ul, candidaturi în lot de până la 10 oferte (verificate dacă sunt încă online) și verificare una câte una — trimiteți, modificați sau săriți."
+    "uk": "Надійніша пачка: прихована вакансія лишається прихованою, немає браузера чи профіль неповний — одна зупинка замість десяти рядків; адреса пошти береться з профілю.",
+    "en": "A steadier batch: a hidden offer stays hidden, no browser or an incomplete profile stops it once instead of ten lines; the mailbox setup takes the address from your profile.",
+    "de": "Ein verlässlicherer Stapel: ein ausgeblendetes Angebot bleibt ausgeblendet, fehlender Browser oder unvollständiges Profil stoppt ihn einmal statt zehn Zeilen; die E-Mail-Einrichtung übernimmt die Adresse aus dem Profil.",
+    "ru": "Надёжнее пачка: скрытая вакансия остаётся скрытой, нет браузера или профиль неполный — одна остановка вместо десяти строк; адрес почты берётся из профиля.",
+    "pl": "Pewniejszy pakiet: ukryta oferta zostaje ukryta, brak przeglądarki lub niepełny profil zatrzymuje go raz zamiast dziesięciu wierszy; konfiguracja poczty bierze adres z profilu.",
+    "ro": "Un lot mai sigur: o ofertă ascunsă rămâne ascunsă, lipsa browserului sau un profil incomplet îl oprește o dată în loc de zece rânduri; configurarea e-mailului ia adresa din profil."
   }
 }
