@@ -8,7 +8,7 @@ import type { Logger } from '../log.js';
 import { registerClaudeRoutes } from './claude-routes.js';
 import { registerFileRoutes } from './file-routes.js';
 import { FILE_RULES, type ProfileFiles } from './files.js';
-import { isCvSectionId, isSectionId, LIMITS, STORY_KINDS, validateSectionData } from './schema.js';
+import { isCvSectionId, isSectionId, LIMITS, SECTION_IDS, STORY_KINDS, validateSectionData } from './schema.js';
 import { applyHumanEdit, confirmSection, takeExtraction, withoutIds } from './sections.js';
 import type { ProfileStore } from './store.js';
 import { setProposal, toView, withSection } from './view.js';
@@ -34,6 +34,7 @@ const storyBody = {
   properties: { ...storyFields, confirmed: { type: 'boolean' } },
 };
 const sectionBody = { type: 'object', additionalProperties: false, required: ['data'], properties: { data: {} } };
+const confirmAllBody = { type: 'object', additionalProperties: false, required: ['wishes'], properties: { wishes: {} } };
 /** `seen` = the proposal the page showed, as `withoutIds()` builds it. */
 const acceptBody = { type: 'object', additionalProperties: false, required: ['seen'], properties: { seen: { type: 'string' } } };
 const wizardBody = {
@@ -94,6 +95,20 @@ export async function registerProfileRoutes(app: FastifyInstance, d: ProfileRout
     const id = sectionParam(req.params);
     const at = new Date().toISOString();
     return toView(d.store.update((p) => withSection(p, id, (s) => confirmSection(s, at))));
+  });
+
+  // The short welcome steps (0.16.0): one "All correct" on the summary confirms every section and saves the wishes.
+  // A CV proposal waiting for a choice stays; the confirmation only says the person looked at what is there now.
+  app.post('/api/profile/confirm-all', { schema: { body: confirmAllBody } }, async (req) => {
+    const { wishes } = req.body as { wishes: unknown };
+    const problem = validateSectionData('wishes', wishes);
+    if (problem) throw new AppError('BAD_REQUEST', `wishes: ${problem}`);
+    const at = new Date().toISOString();
+    return toView(d.store.update((p) => {
+      withSection(p, 'wishes', (s) => applyHumanEdit(s, wishes, at));
+      for (const id of SECTION_IDS) withSection(p, id, (s) => confirmSection(s, at));
+      if (p.wizard.completedAt === null) p.wizard.completedAt = at;
+    }));
   });
 
   // The person's choice about what a new CV says for a section they had worked on (see applyExtraction).

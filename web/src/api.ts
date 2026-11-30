@@ -3,7 +3,7 @@ import { transferFileName } from './files/names';
 import type {
   ApplicationJobState, ApplicationListView, BatchItemAction, BatchView, BackupInfo, BackupListView, BackupMeta, ApplicationStats, ApplicationView, DocLanguage, LetterPatch, NewPackageInfo, OutcomeStatus, PackageReadiness, PersonalFinding, UnsavedPackageText,
   ContactFindView, ContactProposal, ContactSource, CvResult, CvSectionId, DataState, ErrorReason, GoogleSignInStatus, InstallStatus, InterviewPrepView, Language, LlmCheck, MailDraft, MailProvider, MailSecurity, MailSettingsView, ManualAddView, ManualEdit, ManualInput, ProfileView, ProviderId, SearchState, SectionDataMap,
-  NachweisSetup, NachweisView, SectionId, Settings, SettingsPatch, SimilarTitlesView, CompaniesView, StoryAnswer, StoryInput, UpdateProgress, UpdatesView, VacancyContact, VacancyListView, VacancyTextView, VacancyView,
+  NachweisSetup, NachweisView, SectionId, Settings, SettingsPatch, SimilarTitlesView, CompaniesView, StoryAnswer, StoryInput, UpdateProgress, UpdatesView, VacancyContact, VacancyListView, VacancyTextView, VacancyView, WishesData,
 } from './types';
 
 /** Password is optional: left out = keep the saved one. Language = the interface language of the test email. */
@@ -156,6 +156,8 @@ export const api = {
     request<ProfileView>('PUT', '/api/profile/wizard', completed ? { step, completed } : { step }),
   saveSection: <K extends SectionId>(id: K, data: SectionDataMap[K]) => request<ProfileView>('PUT', `/api/profile/sections/${id}`, { data }),
   confirmSection: (id: SectionId) => request<ProfileView>('POST', `/api/profile/sections/${id}/confirm`, {}),
+  /** "All correct" on the short welcome steps' summary (0.16.0): every section, with the wishes from that screen. */
+  confirmAll: (wishes: WishesData) => request<ProfileView>('POST', '/api/profile/confirm-all', { wishes }),
   /** A new CV's version of a section the person had worked on: take it, or keep their own. */
   /** `seen` = the proposal the page showed (see `proposalSeen`); the server refuses with CONFLICT if it changed since. */
   acceptProposal: (id: CvSectionId, seen: string) => request<ProfileView>('POST', `/api/profile/sections/${id}/proposal/accept`, { seen }),

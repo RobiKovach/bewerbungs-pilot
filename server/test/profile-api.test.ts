@@ -91,3 +91,39 @@ describe('profile API', () => {
     expect(res.json().profile.neverMention).toEqual(['Kunde X', 'Projekt Y']);
   });
 });
+
+describe('POST /api/profile/confirm-all (0.16.0, one "All correct")', () => {
+  const wishesOf = (over: Record<string, unknown> = {}) => (p: { sections: { wishes: { data: object } } }) => ({ ...p.sections.wishes.data, jobTitles: ['Webentwickler'], locations: ['Dresden'], radiusKm: 25, ...over });
+
+  it('confirms every section, clears the AI marks, saves the wishes and finishes the wizard', async () => {
+    const { app, profileStore } = await makeApp();
+    profileStore.update((p) => {
+      p.sections.personal.data.fullName = 'Max Mustermann';
+      p.sections.personal.aiFields = ['fullName'];
+      p.sections.skills.aiFields = ['items'];
+    });
+    const wishes = wishesOf()(profileStore.get());
+    const res = await app.inject({ method: 'POST', url: '/api/profile/confirm-all', headers: H, payload: { wishes } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().readiness.missing).toEqual([]);
+    const p = profileStore.get();
+    for (const s of Object.values(p.sections)) expect(s).toMatchObject({ aiFields: [], confirmedAt: expect.any(String) });
+    expect(p.sections.wishes.data).toEqual(wishes);
+    expect(p.wizard.completedAt).toEqual(expect.any(String));
+  });
+
+  it('invalid wishes → 400 and nothing is confirmed', async () => {
+    const { app, profileStore } = await makeApp();
+    const res = await app.inject({ method: 'POST', url: '/api/profile/confirm-all', headers: H, payload: { wishes: { jobTitles: 'x' } } });
+    expect(res.statusCode).toBe(400);
+    expect(Object.values(profileStore.get().sections).every((s) => s.confirmedAt === null)).toBe(true);
+  });
+
+  it('a waiting CV proposal is kept for the person to decide', async () => {
+    const { app, profileStore } = await makeApp();
+    profileStore.update((p) => { p.cvProposals.skills = { items: [] }; });
+    const wishes = wishesOf()(profileStore.get());
+    await app.inject({ method: 'POST', url: '/api/profile/confirm-all', headers: H, payload: { wishes } });
+    expect(profileStore.get().cvProposals.skills).toEqual({ items: [] });
+  });
+});
