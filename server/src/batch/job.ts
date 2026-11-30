@@ -271,6 +271,7 @@ export class BatchJob {
   }
 
   private changeItem(id: string, from: readonly BatchItemState[], change: (i: BatchItem) => void): void {
+    if (!this.d.store.get()) throw new AppError('NOT_FOUND', 'no batch');
     this.change((b) => {
       const item = b.items.find((i) => i.vacancyId === id);
       if (!item) throw new AppError('NOT_FOUND', `batch item ${id}`);

@@ -322,6 +322,11 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
     expect(fs.existsSync(path.join(t.dir, 'batch.json'))).toBe(false);
   });
 
+  it('an item action without a batch → NOT_FOUND', () => {
+    const t = setup();
+    expect(() => t.job.skip('a')).toThrow(expect.objectContaining({ code: 'NOT_FOUND' }));
+  });
+
   it('add after everything finished starts a fresh batch', async () => {
     const t = setup();
     t.add('a'); t.add('b');

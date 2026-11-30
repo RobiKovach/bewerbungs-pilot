@@ -40,6 +40,10 @@ import type { VacancySource } from './vacancies/sources/types.js';
 import type { VacancyStore } from './vacancies/store.js';
 import { registerBackupRoutes, type BackupRouteDeps } from './backup/routes.js';
 import { profileHasData, registerTransferRoutes, removeTransferLeftovers } from './backup/transfer-routes.js';
+import { checkOnline } from './batch/online.js';
+import { BatchJob } from './batch/job.js';
+import { registerBatchRoutes } from './batch/routes.js';
+import { BatchStore } from './batch/store.js';
 import type { Activity } from './runtime/activity.js';
 import type { AvailableUpdate } from './updates/checker.js';
 import { registerUpdateRoutes } from './updates/routes.js';
@@ -107,6 +111,8 @@ export interface AppDeps {
    * (Ruling R3); tests always pass a fake, so no test reaches the network.
    */
   research: { /** null: news off. */ fetchNews: typeof FetchNews | null; /** Tests: the job, to wait until it is idle. */ onJob?: (job: ResearchJob) => void };
+  /** Tests: the batch job (0.16.0), to wait until it is idle. */
+  batch?: { onJob?: (job: BatchJob) => void };
   /** The data on disk is from a newer app version (0.13.4): the API refuses everything that reads or writes it. */
   dataState?: { newer: () => boolean };
   /** «Try the demo» (spec 0.10.0): `active` = this copy is the demo; `start` opens the demo copy from the real app. */
@@ -416,6 +422,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   await registerResearchRoutes(app, { store: deps.vacancyStore, job: research, activity: deps.activity });
 
+  // The batch (0.16.0): batch.json beside the data folders, so no backup or transfer file carries it.
+  const batchStore = new BatchStore(deps.backup.paths.batchFile, deps.logger);
+  const batch = new BatchJob({
+    store: batchStore, vacancies: deps.vacancyStore, applications: deps.applicationStore, packages: deps.applicationJob, research,
+    online: (v, signal) => checkOnline(v, { source: deps.vacancySource, reader: pageReader, logger: deps.logger }, signal),
+    profile: () => deps.profileStore.get(), logger: deps.logger,
+  });
+  if (!deps.dataState?.newer()) batch.init();
+  deps.batch?.onJob?.(batch);
+  app.addHook('onClose', async () => { batch.abort(); });
+  await registerBatchRoutes(app, { job: batch, activity: deps.activity });
+
   await registerApplicationRoutes(app, {
     store: deps.applicationStore, job: deps.applicationJob, printer: deps.printer, vacancies: deps.vacancyStore,
     files: deps.profileFiles, profile: () => deps.profileStore.get(), logger: deps.logger,
@@ -435,7 +453,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerBackupRoutes(app, {
     ...deps.backup, version: deps.version, searchJob: deps.searchJob, applicationJob: deps.applicationJob, queue: deps.queue,
     activity: deps.activity, settings: deps.settings, secrets: deps.secrets, googleAuth: deps.googleAuth, logger: deps.logger,
-    revokeTimeoutMs: deps.revokeTimeoutMs, researchBusy: () => research.busy(),
+    revokeTimeoutMs: deps.revokeTimeoutMs, researchBusy: () => research.busy(), batchBusy: () => batch.running(),
+    // The restored data may not have the batch's offers: the batch is dropped with the old data.
+    reload: () => { deps.backup.reload(); batchStore.remove(); },
   });
 
   await removeTransferLeftovers(deps.backup.paths.tmp, (event, data) => deps.logger.warn(event, data));
@@ -457,7 +477,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       if (active.includes('restore')) return 'restore';
       if (active.includes('export') || active.includes('nachweis')) return 'export';
       if (deps.searchJob.state().state === 'running') return 'search';
-      if (deps.applicationJob.state().state === 'running') return 'package';
+      if (deps.applicationJob.state().state === 'running' || batch.running()) return 'package';
       const q = deps.queue.status();
       if (q.running || q.queued > 0 || active.includes('interview')) return 'ai';
       if (active.includes('send')) return 'send';

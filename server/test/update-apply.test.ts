@@ -6,7 +6,7 @@ import { AppError } from '../src/errors.js';
 import { nullLogger } from '../src/log.js';
 import { cleanOldUpdateFolders, installerEnv, readUpdateOutcome, UpdateOutcome } from '../src/updates/apply.js';
 import type { UpdateStep } from '../src/updates/updater.js';
-import { pkg } from './helpers/applications.js';
+import { packageClaude, pkg, readyPackageProfile } from './helpers/applications.js';
 import { H, makeApp } from './helpers/app.js';
 import { vacancy } from './helpers/vacancies.js';
 
@@ -33,7 +33,7 @@ function writeRunning(file: string): void {
   fs.writeFileSync(file, JSON.stringify({ state: 'running', step: 'stopping', from: '0.10.1', to: '9.9.9', at: new Date().toISOString() }));
 }
 
-function setup(over: { update?: typeof NEWER | null; outcome?: UpdateOutcome } = {}) {
+function setup(over: { update?: typeof NEWER | null; outcome?: UpdateOutcome; provider?: ReturnType<typeof packageClaude> } = {}) {
   const updater = fakeUpdater();
   const spawned: { file: string; args: string[]; opts: unknown }[] = [];
   const killed = { n: 0 };
@@ -41,6 +41,7 @@ function setup(over: { update?: typeof NEWER | null; outcome?: UpdateOutcome } =
   return {
     updater, spawned, statusFile, killed,
     make: () => makeApp({
+      provider: over.provider,
       update: over.update === undefined ? NEWER : over.update,
       updateApply: { updater, statusFile, outcome: over.outcome ?? new UpdateOutcome({}), spawn: async (file, args, opts) => { spawned.push({ file, args, opts }); writeRunning(statusFile); return { kill: () => { killed.n++; } }; }, startWaitMs: 400 },
     }),
@@ -94,6 +95,20 @@ describe('POST /api/updates/apply', { timeout: 30_000 }, () => {
       end();
       expect((await apply(ctx)).statusCode).toBe(202);
     }
+  });
+
+  it('a batch at work counts as a package being prepared (0.16.0)', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const ctx = await setup({ provider: packageClaude({ before: () => gate }) }).make();
+    ctx.profileStore.update((p) => { Object.assign(p, readyPackageProfile()); });
+    ctx.vacancyStore.add(vacancy({ id: 'a', source: 'manual', sourceId: null, url: '', status: 'new', research: { state: 'done', startedAt: null, finishedAt: null, provider: null, language: null, website: '', websiteByPerson: false, about: '', news: [], newsFailed: false, redFlags: [], facts: [], sources: [], error: null } }), 'Wir suchen einen Webentwickler für unser Team.');
+    await ctx.app.inject({ method: 'POST', url: '/api/batch', headers: H, payload: { vacancyIds: ['a'] } });
+    await new Promise((r) => setTimeout(r, 20));
+    const res = await apply(ctx);
+    expect([res.statusCode, res.json().error.reason, res.json().error.params]).toEqual([409, 'busy', { what: 'package' }]);
+    release();
+    await ctx.batch.whenIdle();
   });
 
   it('an interview preparation at work counts as the AI helper working', async () => {

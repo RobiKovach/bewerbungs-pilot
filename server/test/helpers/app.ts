@@ -1,3 +1,4 @@
+import type { BatchJob } from '../../src/batch/job.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -105,6 +106,7 @@ export async function makeApp(opts: { provider?: FakeProvider; chatgpt?: FakePro
   const fakeCmd = () => ({ file: process.execPath, args: [fakeInstall, opts.installMode ?? 'ok'] });
   const install = new InstallJob({ commands: { claude: fakeCmd, chatgpt: fakeCmd }, timeoutMs: 1500 });
   let research: ResearchJob | null = null;
+  let batch: BatchJob | null = null;
   const app = await buildApp({
     settings, providers, install, queue, logger, version: '0.1.0',
     webDist: opts.webDist ?? null,
@@ -130,10 +132,11 @@ export async function makeApp(opts: { provider?: FakeProvider; chatgpt?: FakePro
     dataState: opts.dataState,
     // Never the real Google News in tests.
     research: { fetchNews: opts.fetchNews ?? (async () => []), onJob: (j) => { research = j; } },
+    batch: { onJob: (j) => { batch = j; } },
     cloud: opts.cloud ?? { url: 'https://cloud.invalid', fetch: (() => { throw new Error('a test must not call the real cloud service'); }) as unknown as typeof fetch },
   });
   // A research started by a test (e.g. after a manual add) ends before the next test.
-  try { onTestFinished(() => research?.whenIdle()); } catch { /* called outside a test: nothing to wait for */ }
+  try { onTestFinished(async () => { await batch?.whenIdle(); await research?.whenIdle(); }); } catch { /* called outside a test: nothing to wait for */ }
   if (opts.autoKey !== false) {
     const inject = app.inject.bind(app) as (o: InjectOptions | string) => Promise<LightMyRequestResponse>;
     app.inject = ((o: InjectOptions | string) => {
@@ -144,5 +147,5 @@ export async function makeApp(opts: { provider?: FakeProvider; chatgpt?: FakePro
       return inject({ ...o, headers } as InjectOptions);
     }) as unknown as typeof app.inject;
   }
-  return { research: research as unknown as ResearchJob, companies, app, googleAuth, provider, chatgpt, providers, settings, profileStore, profileFiles, profileFile, filesDir, shutdownCalls: () => shutdownCalls, vacancyStore, searchJob, source, pageReader, pdfFetcher, contactWindow, dir, applicationStore, applicationJob, printer, mailer, secrets, sentUnsaved, activity, backupDir, documents, openedFolders };
+  return { batch: batch as unknown as BatchJob, research: research as unknown as ResearchJob, companies, app, googleAuth, provider, chatgpt, providers, settings, profileStore, profileFiles, profileFile, filesDir, shutdownCalls: () => shutdownCalls, vacancyStore, searchJob, source, pageReader, pdfFetcher, contactWindow, dir, applicationStore, applicationJob, printer, mailer, secrets, sentUnsaved, activity, backupDir, documents, openedFolders };
 }

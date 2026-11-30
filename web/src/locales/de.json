@@ -533,6 +533,8 @@
       "noStory": "Sie haben noch keine geprüfte Geschichte, die Arbeitgebern erzählt werden darf. Fügen Sie in Ihrem Profil unter „Geschichten für Anschreiben“ eine hinzu.",
       "attachmentUnreadable": "Der Anhang „{{name}}“ kann nicht gelesen werden (beschädigt oder passwortgeschützt). Entfernen Sie ihn aus diesem Paket oder ersetzen Sie ihn in Ihrem Profil.",
       "packageBusy": "{{ai}} arbeitet gerade an diesem Paket. Bitte warten Sie, bis es fertig ist.",
+      "batchFull": "Es können höchstens 10 Angebote auf einmal vorbereitet werden. Warten Sie, bis einige fertig sind, oder entfernen Sie einige Häkchen.",
+      "batchRunning": "Die vorbereiteten Bewerbungen sind noch nicht erledigt. Senden oder überspringen Sie sie zuerst.",
       "prepNotAvailable": "Die Vorbereitung ist verfügbar, sobald die Bewerbung gesendet oder eingereicht wurde.",
       "prepReadOnly": "Diese Bewerbung ist abgeschlossen, die Vorbereitung kann nur noch angesehen werden.",
       "prepExists": "Für diese Bewerbung gibt es bereits Fragen. Bitte laden Sie die Seite neu.",

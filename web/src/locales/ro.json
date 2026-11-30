@@ -533,6 +533,8 @@
       "noStory": "Nu aveți încă nicio poveste verificată care poate fi spusă angajatorilor. Adăugați una în profil, la secțiunea „Povești pentru scrisorile de intenție”.",
       "attachmentUnreadable": "Atașamentul „{{name}}” nu poate fi citit (deteriorat sau protejat cu parolă). Eliminați-l din acest pachet sau înlocuiți-l în profil.",
       "packageBusy": "{{ai}} lucrează chiar acum la acest pachet. Vă rugăm să așteptați până termină.",
+      "batchFull": "Se pot pregăti cel mult 10 oferte deodată. Vă rugăm să așteptați până sunt gata câteva sau să debifați câteva.",
+      "batchRunning": "Candidaturile pregătite nu sunt încă finalizate. Vă rugăm să le trimiteți sau să le săriți mai întâi.",
       "prepNotAvailable": "Pregătirea devine disponibilă după ce candidatura a fost trimisă sau depusă.",
       "prepReadOnly": "Această candidatură este închisă, deci pregătirea poate fi doar vizualizată.",
       "prepExists": "Această candidatură are deja întrebări. Reîncărcați pagina.",

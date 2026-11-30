@@ -533,6 +533,8 @@
       "noStory": "You have no checked story yet that may be told to employers. Add one under \"Stories for cover letters\" in your profile.",
       "attachmentUnreadable": "The attachment \"{{name}}\" cannot be read (damaged or password-protected). Remove it from this package or replace it in your profile.",
       "packageBusy": "{{ai}} is working on this package right now. Please wait until it is finished.",
+      "batchFull": "At most 10 offers can be prepared at once. Wait until some are ready, or untick a few.",
+      "batchRunning": "The prepared applications are not finished yet. Send or skip them first.",
       "prepNotAvailable": "The preparation becomes available once the application has been sent or submitted.",
       "prepReadOnly": "This application is closed, so the preparation can only be viewed.",
       "prepExists": "This application already has questions. Please reload the page.",

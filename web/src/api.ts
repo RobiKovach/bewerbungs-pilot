@@ -1,7 +1,7 @@
 import { saveFile, type SaveResult } from './files/save';
 import { transferFileName } from './files/names';
 import type {
-  ApplicationJobState, ApplicationListView, BackupInfo, BackupListView, BackupMeta, ApplicationStats, ApplicationView, DocLanguage, LetterPatch, NewPackageInfo, OutcomeStatus, PackageReadiness, PersonalFinding, UnsavedPackageText,
+  ApplicationJobState, ApplicationListView, BatchItemAction, BatchView, BackupInfo, BackupListView, BackupMeta, ApplicationStats, ApplicationView, DocLanguage, LetterPatch, NewPackageInfo, OutcomeStatus, PackageReadiness, PersonalFinding, UnsavedPackageText,
   ContactFindView, ContactProposal, ContactSource, CvResult, CvSectionId, DataState, ErrorReason, GoogleSignInStatus, InstallStatus, InterviewPrepView, Language, LlmCheck, MailDraft, MailProvider, MailSecurity, MailSettingsView, ManualAddView, ManualEdit, ManualInput, ProfileView, ProviderId, SearchState, SectionDataMap,
   NachweisSetup, NachweisView, SectionId, Settings, SettingsPatch, SimilarTitlesView, CompaniesView, StoryAnswer, StoryInput, UpdateProgress, UpdatesView, VacancyContact, VacancyListView, VacancyTextView, VacancyView,
 } from './types';
@@ -215,6 +215,13 @@ export const api = {
   similarTitles: (signal?: AbortSignal) => request<SimilarTitlesView>('POST', '/api/vacancies/similar-titles', {}, signal),
   searchSeen: (startedAt: string | null) => request<SearchState>('POST', '/api/vacancies/search/seen', { startedAt }),
   startSearch: () => request<SearchState>('POST', '/api/vacancies/search', {}),
+  // The batch (0.16.0): every call answers the whole batch view.
+  batch: () => request<BatchView>('GET', '/api/batch'),
+  startBatch: (vacancyIds: string[]) => request<BatchView>('POST', '/api/batch', { vacancyIds }),
+  stopBatch: () => request<BatchView>('POST', '/api/batch/stop', {}),
+  resumeBatch: () => request<BatchView>('POST', '/api/batch/resume', {}),
+  clearBatch: () => request<BatchView>('POST', '/api/batch/clear', {}),
+  batchItem: (vacancyId: string, action: BatchItemAction) => request<BatchView>('POST', `/api/batch/items/${encodeURIComponent(vacancyId)}/${action}`, {}),
   searchState: () => request<SearchState>('GET', '/api/vacancies/search'),
   stopSearch: () => request<SearchState>('POST', '/api/vacancies/search/stop', {}),
   listApplications: () => request<ApplicationListView>('GET', '/api/applications'),

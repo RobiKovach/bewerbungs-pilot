@@ -533,6 +533,8 @@
       "noStory": "Nie masz jeszcze żadnej sprawdzonej historii, którą można opowiadać pracodawcom. Dodaj jedną w profilu w sekcji „Historie do listów motywacyjnych”.",
       "attachmentUnreadable": "Załącznika „{{name}}” nie można odczytać (uszkodzony lub chroniony hasłem). Usuń go z tego pakietu lub zastąp w profilu.",
       "packageBusy": "{{ai}} pracuje teraz nad tym pakietem. Poczekaj, aż skończy.",
+      "batchFull": "Naraz możesz przygotować najwyżej 10 ofert. Poczekaj, aż część będzie gotowa, albo odznacz kilka.",
+      "batchRunning": "Przygotowane aplikacje nie są jeszcze załatwione. Najpierw je wyślij albo pomiń.",
       "prepNotAvailable": "Przygotowanie będzie dostępne, gdy aplikacja zostanie wysłana lub złożona.",
       "prepReadOnly": "Ta aplikacja jest zamknięta, więc przygotowanie można tylko obejrzeć.",
       "prepExists": "Ta aplikacja ma już pytania. Odśwież stronę.",

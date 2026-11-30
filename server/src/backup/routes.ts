@@ -45,6 +45,8 @@ export interface BackupRouteDeps {
   maxUploadBytes?: number;
   /** A company research is running or waiting (0.13.0): it writes into cards, so a restore waits for it. */
   researchBusy?: () => boolean;
+  /** The batch is preparing an offer (0.16.0): same wait as a package job. */
+  batchBusy?: () => boolean;
 }
 
 /**
@@ -86,7 +88,7 @@ export async function registerBackupRoutes(app: FastifyInstance, d: BackupRouteD
   };
   const busy = (): ErrorReason | null => {
     if (d.searchJob.state().state === 'running') return 'restoreBusySearch';
-    if (d.applicationJob.state().state === 'running') return 'restoreBusyPackage';
+    if (d.applicationJob.state().state === 'running' || d.batchBusy?.()) return 'restoreBusyPackage';
     const q = d.queue.status();
     if (q.running || q.queued > 0 || d.activity.active().includes('interview') || d.researchBusy?.()) return 'restoreBusyAi';
     if (d.activity.active().includes('send')) return 'restoreBusySend';
