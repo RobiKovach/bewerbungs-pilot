@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "latest": "0.15.0",
-  "released": "2026-11-27",
-  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.15.0",
-  "sha256": "3c397e5d4cc429a6fae8c80a160bb1d023a82b14d6b812640ad5875fdf03f479",
+  "latest": "0.16.0",
+  "released": "2026-11-30",
+  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.16.0",
+  "sha256": "42afce7a751bf7171c1c8c489674d0bf4fd13fd84bec2592da4069a9812da633",
   "notes": {
-    "uk": "Bewerbungsnachweis у Word: подані заявки одним натисканням у стандартний бланк або ваш бланк bbw — для Maßnahme, Jobcenter і Agentur für Arbeit.",
-    "en": "Bewerbungsnachweis in Word: your submitted applications in one click, on the standard form or your own bbw form — for a Maßnahme, the Jobcenter or the Agentur für Arbeit.",
-    "de": "Bewerbungsnachweis in Word: Ihre abgeschickten Bewerbungen mit einem Klick im Standardformular oder Ihrem bbw-Formular — für Maßnahme, Jobcenter oder Agentur für Arbeit.",
-    "ru": "Bewerbungsnachweis в Word: поданные заявки одним нажатием в стандартный бланк или ваш бланк bbw — для Maßnahme, Jobcenter и Agentur für Arbeit.",
-    "pl": "Bewerbungsnachweis w Wordzie: wysłane aplikacje jednym kliknięciem w standardowym formularzu albo w twoim formularzu bbw — dla Maßnahme, Jobcenter i Agentur für Arbeit.",
-    "ro": "Bewerbungsnachweis în Word: candidaturile trimise cu un clic, în formularul standard sau în formularul dvs. bbw — pentru Maßnahme, Jobcenter sau Agentur für Arbeit."
+    "uk": "Простіше: коротший старт із CV, заявки пачкою до 10 вакансій (з перевіркою, що вакансія ще на сайті) і перегляд по одній — відправити, змінити чи пропустити.",
+    "en": "Simpler: a shorter start from your CV, applications as a batch of up to 10 offers (checked to be still online) and a review one by one — send, edit or skip.",
+    "de": "Einfacher: ein kürzerer Start mit dem Lebenslauf, Bewerbungen als Stapel mit bis zu 10 Angeboten (geprüft, ob noch online) und Durchsehen einzeln — senden, ändern oder überspringen.",
+    "ru": "Проще: короткий старт с резюме, заявки пачкой до 10 вакансий (с проверкой, что вакансия ещё на сайте) и просмотр по одной — отправить, изменить или пропустить.",
+    "pl": "Prościej: krótszy start z CV, aplikacje w pakiecie do 10 ofert (ze sprawdzeniem, czy oferta jest jeszcze online) i przegląd po jednej — wyślij, zmień albo pomiń.",
+    "ro": "Mai simplu: un început mai scurt cu CV-ul, candidaturi în lot de până la 10 oferte (verificate dacă sunt încă online) și verificare una câte una — trimiteți, modificați sau săriți."
   }
 }
