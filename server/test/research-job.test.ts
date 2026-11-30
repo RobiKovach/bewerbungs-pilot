@@ -174,3 +174,29 @@ describe('ResearchJob', () => {
     expect(s.store.require('a').research).toMatchObject({ state: 'failed', error: 'UNKNOWN' });
   });
 });
+
+describe('ResearchJob.whenDone (0.16.0, the batch waits for one card)', () => {
+  it('resolves once that card is finished, even while another card still runs', async () => {
+    const gates = new Map<string, () => void>();
+    const s = setup(async (url) => { await new Promise<void>((r) => gates.set(url, r)); return PAGE; });
+    s.add('a'); s.add('b');
+    s.job.enqueue('a'); s.job.enqueue('b');
+    let aDone = false;
+    void s.job.whenDone('a').then(() => { aDone = true; });
+    const drainA = setInterval(() => { for (const [u, r] of gates) if (!u.endsWith('/b')) r(); }, 5);
+    await vi.waitFor(() => expect(aDone).toBe(true));
+    clearInterval(drainA);
+    expect(s.store.require('a').research?.state).toBe('done');
+    expect(['queued', 'running']).toContain(s.store.require('b').research?.state);
+    const drain = setInterval(() => { for (const r of gates.values()) r(); }, 5);
+    await s.job.whenDone('b');
+    clearInterval(drain);
+    expect(s.store.require('b').research?.state).toBe('done');
+  });
+  it('resolves at once for a card that is not in line', async () => {
+    const s = setup();
+    s.add('a');
+    await s.job.whenDone('a');
+    expect(s.store.require('a').research).toBeUndefined();
+  });
+});

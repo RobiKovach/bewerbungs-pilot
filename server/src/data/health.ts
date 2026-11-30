@@ -4,6 +4,7 @@ import type { DataProblem } from '@bp/shared';
 import { APPLICATION_ID, PACKAGE_SCHEMA_VERSION } from '../applications/schema.js';
 import { SET_ASIDE } from '../backup/format.js';
 import { PROFILE_SCHEMA_VERSION } from '../profile/schema.js';
+import { BATCH_SCHEMA_VERSION } from '../batch/store.js';
 import { VACANCIES_SCHEMA_VERSION } from '../vacancies/schema.js';
 import { readJson, writeJsonAtomic } from './atomic.js';
 import type { DataPaths } from './paths.js';
@@ -27,7 +28,7 @@ export function dataIsNewer(p: DataPaths): boolean {
       return false; // unreadable or not JSON: the store's own rules apply
     }
   };
-  return newer(p.profileFile, PROFILE_SCHEMA_VERSION) || newer(p.vacanciesFile, VACANCIES_SCHEMA_VERSION)
+  return newer(p.profileFile, PROFILE_SCHEMA_VERSION) || newer(p.vacanciesFile, VACANCIES_SCHEMA_VERSION) || newer(p.batchFile, BATCH_SCHEMA_VERSION)
     || packageDirs(p).some((dir) => newer(path.join(dir, 'package.json'), PACKAGE_SCHEMA_VERSION));
 }
 

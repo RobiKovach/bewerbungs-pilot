@@ -7,6 +7,8 @@ export interface DataPaths {
   profile: string; profileFile: string; profileFiles: string;
   vacancies: string; vacanciesFile: string; vacancyTexts: string; searchState: string; companies: string;
   applications: string; mailSecret: string;
+  /** The batch in progress (0.16.0) — outside the backup folders on purpose. */
+  batchFile: string;
 }
 
 export function resolveDataRoot(env: NodeJS.ProcessEnv = process.env): string {
@@ -33,6 +35,7 @@ export function dataPaths(root: string): DataPaths {
     companies: path.join(root, 'vacancies', 'companies.json'),
     applications: path.join(root, 'applications'),
     mailSecret: path.join(root, 'mail-secret.bin'),
+    batchFile: path.join(root, 'batch.json'),
   };
 }
 

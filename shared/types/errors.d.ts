@@ -76,6 +76,7 @@ export type ErrorReason =
   | 'noStory'
   | 'attachmentUnreadable'
   | 'packageBusy'
+  | 'batchFull' | 'batchRunning'
   | 'packageSent'
   | 'packageSending'
   | 'packageChanged'

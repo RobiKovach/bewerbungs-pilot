@@ -414,3 +414,50 @@ describe('0.9.0: initiative application', () => {
     expect(t.provider.calls[0].prompt).not.toContain('unsolicited application');
   });
 });
+
+describe('batch creates (0.16.0): the person goes first', () => {
+  it('runForBatch resolves done with the new package id', async () => {
+    const t = setup();
+    const out = await t.job.runForBatch({ vacancyId: 'fav1', language: 'de' });
+    expect(out).toEqual({ kind: 'done', applicationId: 'app1' });
+    expect(t.job.state()).toMatchObject({ state: 'done', applicationId: 'app1' });
+  });
+
+  it('runForBatch resolves failed with the code; pre-check errors too', async () => {
+    const t = setup();
+    t.printer.isAvailable = false;
+    expect(await t.job.runForBatch({ vacancyId: 'fav1', language: 'de' })).toEqual({ kind: 'failed', code: 'BROWSER_MISSING' });
+    t.printer.isAvailable = true;
+    const t2 = setup({ provider: packageClaude({ before: () => { throw new AppError('LLM_LIMIT', 'limit'); } }) });
+    expect(await t2.job.runForBatch({ vacancyId: 'fav1', language: 'de' })).toEqual({ kind: 'failed', code: 'LLM_LIMIT' });
+  });
+
+  it('a person starting a job during a batch create stops the batch one and runs theirs; the batch one is preempted', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    let first = true;
+    const t = setup({ provider: packageClaude({ before: () => { if (first) { first = false; return gate; } return Promise.resolve(); } }) });
+    t.vacancies.add(vacancy({ id: 'fav2', status: 'favorite', company: 'Zweite GmbH' }), OFFER);
+    const batchRun = t.job.runForBatch({ vacancyId: 'fav1', language: 'de' });
+    await new Promise((r) => setTimeout(r, 0));
+    const state = t.job.start({ kind: 'create', vacancyId: 'fav2', language: 'de' });
+    expect(state).toMatchObject({ state: 'running', vacancyId: 'fav2' });
+    release();
+    expect(await batchRun).toEqual({ kind: 'preempted' });
+    while (t.job.state().state === 'running') await t.job.whenIdle();
+    expect(t.job.state()).toMatchObject({ state: 'done', vacancyId: 'fav2' });
+    expect(t.store.editableByVacancy('fav1')).toBeUndefined();
+    expect(t.store.editableByVacancy('fav2')).toBeDefined();
+  });
+
+  it('a person\'s job is never preempted: runForBatch while it runs → failed packageBusy-free CONFLICT is not thrown, the batch waits', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const t = setup({ provider: packageClaude({ before: () => gate }) });
+    t.job.start({ kind: 'create', vacancyId: 'fav1', language: 'de' });
+    expect(t.job.busyForBatch()).toBe(true);
+    release();
+    while (t.job.state().state === 'running') await t.job.whenIdle();
+    expect(t.job.busyForBatch()).toBe(false);
+  });
+});

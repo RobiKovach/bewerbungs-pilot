@@ -36,6 +36,13 @@ const vacancies = (p: ReturnType<typeof data>) => {
 };
 
 describe('data from a newer version', () => {
+  it('a batch file from a newer app counts too (0.16.0); this version does not', () => {
+    const p = data();
+    fs.writeFileSync(p.batchFile, JSON.stringify({ schemaVersion: 1, id: 'b', items: [] }));
+    expect(dataIsNewer(p)).toBe(false);
+    fs.writeFileSync(p.batchFile, JSON.stringify({ schemaVersion: 2, id: 'b', items: [] }));
+    expect(dataIsNewer(p)).toBe(true);
+  });
   it('is recognised for the profile, the vacancies and a package; nothing, this version, the list and broken files are not', () => {
     const p = data();
     expect(dataIsNewer(p)).toBe(false);

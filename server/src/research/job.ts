@@ -62,6 +62,8 @@ export class ResearchJob {
   private readonly gen = new Map<string, number>();
   private idle: Promise<void> = Promise.resolve();
   private wake: (() => void) | null = null;
+  /** Woken after every finished run or stop; each `whenDone` checks its card again. */
+  private settled = new Set<() => void>();
   private readonly now: () => Date;
 
   constructor(private readonly d: ResearchJobDeps) {
@@ -92,6 +94,13 @@ export class ResearchJob {
     const g = this.bump(vacancyId);
     if (isRunning) this.running?.ctrl.abort();
     this.fail(vacancyId, g, 'LLM_CANCELLED', { evenHidden: true });
+    this.notifySettled();
+  }
+
+  private notifySettled(): void {
+    const waiters = this.settled;
+    this.settled = new Set();
+    for (const w of waiters) w();
   }
 
   /** A research is running or waiting (a restore or an update must wait for it). */
@@ -102,6 +111,13 @@ export class ResearchJob {
   /** Resolves when nothing runs and nothing waits (tests). */
   whenIdle(): Promise<void> {
     return this.idle;
+  }
+
+  /** Resolves when this card is neither waiting nor being researched (the batch waits for one card, 0.16.0). */
+  async whenDone(vacancyId: string): Promise<void> {
+    while (this.waiting.includes(vacancyId) || this.running?.id === vacancyId) {
+      await new Promise<void>((resolve) => { this.settled.add(resolve); });
+    }
   }
 
   private bump(id: string): number {
@@ -120,6 +136,7 @@ export class ResearchJob {
       this.running = null;
       if (this.waiting.length > 0) this.pump();
       else { const w = this.wake; this.wake = null; w?.(); }
+      this.notifySettled();
     });
   }
 

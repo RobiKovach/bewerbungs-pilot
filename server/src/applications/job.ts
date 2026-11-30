@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { ApplicationJobState, ApplicationPackage, DocLanguage, PackageLetter, PackageSnapshot, PackageVacancy, Profile, Vacancy } from '@bp/shared';
+import type { ApplicationJobState, ApplicationPackage, ErrorCode, DocLanguage, PackageLetter, PackageSnapshot, PackageVacancy, Profile, Vacancy } from '@bp/shared';
 import { CorruptJsonError, readJson, writeJsonAtomic } from '../data/atomic.js';
 import { AppError } from '../errors.js';
 import type { LlmQueue } from '../llm/queue.js';
@@ -25,6 +25,9 @@ export type JobRequest =
   | { kind: 'recreate'; applicationId: string; language: DocLanguage }
   | { kind: 'revise'; applicationId: string; instruction: string }
   | { kind: 'refreshCv'; applicationId: string; keepProfil: boolean; keepHeadline: boolean };
+
+/** How a create asked by the batch ended (0.16.0). preempted = the person started a job meanwhile; the batch tries again later. */
+export type BatchCreateOutcome = { kind: 'done'; applicationId: string } | { kind: 'failed'; code: ErrorCode } | { kind: 'preempted' };
 
 export interface ApplicationJobDeps {
   store: ApplicationStore; vacancies: VacancyStore; queue: LlmQueue; printer: PdfPrinter; logger: Logger;
@@ -90,6 +93,10 @@ export class ApplicationJob {
   private readonly now: () => Date;
   /** The AI helper that answered last in the current job; null = no AI call yet (spec §4: writtenBy = who wrote last). */
   private writer: ProviderId | null = null;
+  /** Who asked for the running job: a batch create gives way to anything the person starts (spec 0.16.0, 7.2). */
+  private owner: 'batch' | 'person' | null = null;
+  /** Each started job's number; a run that is no longer the latest leaves the shown state alone. */
+  private gen = 0;
 
   constructor(private readonly d: ApplicationJobDeps) {
     this.newId = d.newId ?? (() => crypto.randomUUID());
@@ -117,7 +124,28 @@ export class ApplicationJob {
   }
 
   start(req: JobRequest): ApplicationJobState {
-    if (this.current.state === 'running') throw new AppError('CONFLICT', 'a package job is running', 'packageBusy');
+    return this.begin(req, 'person', () => {});
+  }
+
+  /** A job is running (the batch waits for it before its next create). */
+  busyForBatch(): boolean {
+    return this.current.state === 'running';
+  }
+
+  /** A create for the batch: never throws; a pre-check error is a failed outcome. */
+  runForBatch(req: { vacancyId: string; language: DocLanguage }): Promise<BatchCreateOutcome> {
+    return new Promise((resolve) => {
+      try {
+        this.begin({ kind: 'create', ...req }, 'batch', resolve);
+      } catch (err) {
+        resolve({ kind: 'failed', code: err instanceof AppError ? err.code : 'UNKNOWN' });
+      }
+    });
+  }
+
+  private begin(req: JobRequest, owner: 'batch' | 'person', settle: (o: BatchCreateOutcome) => void): ApplicationJobState {
+    const preempt = this.current.state === 'running' && this.owner === 'batch' && owner === 'person';
+    if (this.current.state === 'running' && !preempt) throw new AppError('CONFLICT', 'a package job is running', 'packageBusy');
     const profile = this.d.profile();
     let vacancyId: string;
     let applicationId: string | null = null;
@@ -138,12 +166,26 @@ export class ApplicationJob {
       vacancyId = p.vacancyId;
       applicationId = p.id;
     }
+    // The batch's create stops; the person's job starts once it has (its package is never saved half-way).
+    if (preempt) this.ctrl?.abort();
+    const before = this.running;
+    const gen = ++this.gen;
+    this.owner = owner;
     this.ctrl = new AbortController();
     this.set({ ...idleJobState(), state: 'running', kind: req.kind, vacancyId, applicationId, startedAt: this.stamp() });
     const signal = this.ctrl.signal;
-    this.running = this.run(req, profile, signal).then(
-      (id) => { this.set({ state: 'done', applicationId: id, finishedAt: this.stamp() }); },
-      (err: unknown) => this.fail(err, signal, req.kind),
+    const latest = () => gen === this.gen;
+    this.running = before.then(() => this.run(req, profile, signal)).then(
+      (id) => {
+        if (latest()) { this.owner = null; this.set({ state: 'done', applicationId: id, finishedAt: this.stamp() }); }
+        settle({ kind: 'done', applicationId: id });
+      },
+      (err: unknown) => {
+        if (!latest()) { settle({ kind: 'preempted' }); return; }
+        this.owner = null;
+        this.fail(err, signal, req.kind);
+        settle({ kind: 'failed', code: isCancel(err, signal) ? 'LLM_CANCELLED' : err instanceof AppError ? err.code : 'UNKNOWN' });
+      },
     );
     return this.state();
   }
