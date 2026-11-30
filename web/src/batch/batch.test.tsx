@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { VacanciesPage } from '../pages/VacanciesPage';
 import { SettingsProvider } from '../settings';
@@ -93,10 +93,10 @@ describe('ticking offers and the batch (0.16.0)', () => {
 });
 
 describe('the progress line (0.16.0)', () => {
-  function progress(view: BatchView, routes: Record<string, RouteHandler> = {}) {
+  function progress(view: BatchView, routes: Record<string, RouteHandler> = {}, onReview = false) {
     const settings = settingsRoutes(baseSettings());
     const f = mockFetch({ ...settings.routes, 'GET /api/batch': () => ({ body: view }), ...routes });
-    render(<SettingsProvider><BatchProvider><BatchProgress /></BatchProvider></SettingsProvider>);
+    render(<SettingsProvider><BatchProvider><BatchProgress onReview={onReview} /></BatchProvider></SettingsProvider>);
     return { f, user: userEvent.setup() };
   }
 
@@ -109,6 +109,17 @@ describe('the progress line (0.16.0)', () => {
     await user.click(screen.getByRole('button', { name: 'Stop' }));
     expect(bodyOf(f, 'POST', '/api/batch/stop')).toHaveLength(1);
     expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  it('on the review page: no "Review now"; nothing at all once every item is prepared', async () => {
+    const { f } = progress(batchOf([item('a', 'ready'), item('b', 'writing')]), {}, true);
+    expect(await screen.findByText('Preparing applications: 1 of 2 · ready 1')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Review now' })).not.toBeInTheDocument();
+    cleanup();
+    progress(batchOf([item('a', 'ready'), item('b', 'ready')]), {}, true);
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('paused by the AI limit: the error text and Continue', async () => {

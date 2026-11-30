@@ -67,7 +67,7 @@ export function App() {
       <Layout route={route} onQuit={() => void onQuit()} showNav={!onboarding} demo={demo} onLeaveDemo={() => void onLeaveDemo()}>
         <DataNotice />
         {onboarding || demo ? null : <DailySearchBanner />}
-        {onboarding ? null : <BatchProgress />}
+        {onboarding ? null : <BatchProgress onReview={route === 'review'} />}
         <ImportNotice />
         {page}
       </Layout>

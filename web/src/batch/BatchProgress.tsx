@@ -8,7 +8,8 @@ import { useBatch } from './BatchContext';
 const DONE = new Set(['ready', 'offline', 'failed', 'skipped', 'sent']);
 
 /** One line under the top menu while a batch works or has applications to review (spec 0.16.0, 7.4). */
-export function BatchProgress() {
+/** `onReview`: shown on the review page itself — only while offers are still being prepared, without "Review now". */
+export function BatchProgress({ onReview = false }: { onReview?: boolean } = {}) {
   const { t } = useTranslation();
   const { view, set } = useBatch();
   const [busy, setBusy] = useState(false);
@@ -20,14 +21,14 @@ export function BatchProgress() {
   const ready = b.items.filter((i) => i.state === 'ready').length;
   const waiting = b.items.some((i) => !DONE.has(i.state));
   if (!b.running && !b.paused && ready === 0) return null;
-  if (!waiting && ready === 0) return null;
+  if (!waiting && (ready === 0 || onReview)) return null;
 
   const call = async (fn: () => Promise<BatchView>) => {
     setBusy(true);
     setError(null);
     try { set(await fn()); } catch (err) { setError(err); } finally { setBusy(false); }
   };
-  const review = ready > 0 ? <a className="btn small" href="#/review">{t('batch.reviewNow')}</a> : null;
+  const review = ready > 0 && !onReview ? <a className="btn small" href="#/review">{t('batch.reviewNow')}</a> : null;
   return (
     <div className="card batch-progress" role="status">
       {b.paused && b.paused !== 'stopped' ? <ErrorBanner error={new ApiError(b.paused, '')} /> : null}
