@@ -5,6 +5,9 @@ import { ContactDialog } from '../applications/ContactDialog';
 import { MissingList } from '../applications/CreatePackageDialog';
 import { packageLinks, submittedByVacancy, type SubmittedPackage } from '../applications/format';
 import { PackageButton, READINESS_NOTE_ID } from '../applications/PackageButton';
+import { ACTIVE_STATES, useBatch } from '../batch/BatchContext';
+import { BatchBar } from '../batch/BatchBar';
+import { useBatchStart } from '../batch/useBatchStart';
 import { CompaniesBlock } from '../vacancies/CompaniesBlock';
 import { ManualAdd } from '../vacancies/ManualAdd';
 import { ManualEdit } from '../vacancies/ManualEdit';
@@ -60,6 +63,17 @@ function VacanciesContent({ pollMs, toastMs }: { pollMs?: number; toastMs?: numb
   const searching = status.state?.state === 'running';
   const submittedPackage = (v: Vacancy) => (v.status !== 'hidden' ? submitted.get(v.id)?.applicationId ?? null : null);
   const showCard = (v: { id: string; status: VacancyStatus }) => { setTab(tabOf(v, submitted)); setFocusId(v.id); };
+  // The batch (0.16.0): offers ticked on New and Favourites, without a package still being edited and not already in the batch.
+  const { view: batchView } = useBatch();
+  const inBatch = new Set(batchView.batch?.items.filter((i) => ACTIVE_STATES.includes(i.state)).map((i) => i.vacancyId) ?? []);
+  const [selected, setSelected] = useState<string[]>([]);
+  const batchStart = useBatchStart(() => setSelected([]));
+  const tickable = (v: Vacancy) => (v.status === 'new' || v.status === 'favorite') && !submittedPackage(v) && !packages.get(v.id)?.editable && !inBatch.has(v.id);
+  const chosen = selected.filter((id) => vacancies.some((v) => v.id === id && tickable(v)));
+  const selectFor = (v: Vacancy) => (tickable(v) ? {
+    checked: chosen.includes(v.id),
+    onChange: (on: boolean) => setSelected((s) => (on ? [...s.filter((x) => x !== v.id), v.id] : s.filter((x) => x !== v.id))),
+  } : null);
   return (
     <section>
       <h1>{t('vacancies.title')}</h1>
@@ -72,6 +86,8 @@ function VacanciesContent({ pollMs, toastMs }: { pollMs?: number; toastMs?: numb
       <SearchStrip canSearch={complete} searching={searching} onSearch={() => void status.start()} onAdd={() => { setAddNotices([]); setAdding(true); }} />
       <CompaniesBlock disabled={searching} />
       <SearchProgress status={status} />
+      <BatchBar selected={chosen} busy={batchStart.busy} readiness={readiness} onClear={() => setSelected([])} onStart={() => batchStart.start(chosen)} />
+      {batchStart.ui}
       {adding ? (
         <ManualAdd
           onClose={() => setAdding(false)}
@@ -87,12 +103,13 @@ function VacanciesContent({ pollMs, toastMs }: { pollMs?: number; toastMs?: numb
       ) : null}
       {readiness && !readiness.ready && vacancies.some((v) => tabOf(v, submitted) === 'favorite' && !packages.get(v.id)?.editable) ? <div className="card readiness"><MissingList readiness={readiness} id={READINESS_NOTE_ID} /></div> : null}
       {vacancies.length === 0 ? <p className="muted">{t('vacancies.empty')}</p> : (
-        <VacancyList tab={tab} onTab={setTab} focusId={focusId} toastMs={toastMs} submitted={submitted}
+        <VacancyList tab={tab} onTab={setTab} focusId={focusId} toastMs={toastMs} submitted={submitted} selectFor={selectFor}
           renderExtra={(v) => (
             <>
               {/* In "Submitted" every card opens the package the badge is about, whatever the vacancy's stored status. */}
               {submittedPackage(v) ? <div className="btn-row"><a className="btn" href={`#/applications/${submittedPackage(v)}`}>{t('applications.open')}</a></div>
                 : v.status === 'favorite' ? <PackageButton vacancy={v} existing={packages.get(v.id) ?? null} readiness={readiness} pollMs={pollMs} /> : null}
+              {tickable(v) ? <div className="btn-row"><button type="button" className="btn small ghost" disabled={batchStart.busy || (readiness !== null && !readiness.ready)} onClick={() => batchStart.start([v.id])}>{t('batch.prepareOne')}</button></div> : null}
               {manualExtra(v)}
               {contactExtra(v)}
             </>

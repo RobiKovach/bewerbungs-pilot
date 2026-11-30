@@ -582,6 +582,7 @@
       "server": "Serviciul nu a acceptat acum mesajul. Încercați mai târziu."
     }
   },
+  "batch": { "select": "Selectați {{title}}", "prepare": "Pregătiți candidaturile ({{count}})", "prepareOne": "Pregătiți candidatura", "clear": "Deselectați", "progress": "Se pregătesc candidaturile: {{done}} din {{total}} · gata {{ready}}", "readyToReview": "Candidaturi gata de verificat: {{count}}", "stopped": "Oprit.", "reviewNow": "Verificați acum", "stop": "Opriți", "continue": "Continuați", "attachments": { "title": "Atașați documente la fiecare candidatură?", "body": "De exemplu diplome sau certificate. Adăugați-le aici o dată și bifați „atașează mereu” — vor merge cu fiecare candidatură. Puteți face asta și mai târziu în profil.", "done": "Gata", "notNow": "Nu acum" } },
   "vacancies": {
     "title": "Oferte de muncă",
     "incomplete": "Pentru a căuta, adăugați în preferințele dumneavoastră privind locul de muncă cel puțin un titlu de post și un oraș (sau „doar de la distanță”).",

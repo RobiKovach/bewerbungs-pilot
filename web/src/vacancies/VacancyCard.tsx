@@ -15,7 +15,8 @@ const level = (value: number) => (value >= 80 ? 'good' : value >= 50 ? 'mid' : '
 const date = (iso: string) => { const [y, m, d] = iso.slice(0, 10).split('-'); return `${d}.${m}.${y}`; };
 
 /** `submitted`: the person applied to this vacancy (it sits in the "Submitted" tab): a badge and "Hide" instead of the New/Favourite buttons. */
-export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, submitted = null }: { vacancy: Vacancy; highlighted?: boolean; onHidden: (v: Vacancy) => void; extra?: ReactNode; submitted?: (SubmittedInfo & { nachweisAt?: string | null }) | null }) {
+/** `select` (0.16.0): the checkbox for preparing offers as a batch; null = this card cannot be ticked. */
+export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, submitted = null, select = null }: { vacancy: Vacancy; highlighted?: boolean; onHidden: (v: Vacancy) => void; extra?: ReactNode; submitted?: (SubmittedInfo & { nachweisAt?: string | null }) | null; select?: { checked: boolean; onChange: (checked: boolean) => void } | null }) {
   const { t, i18n } = useTranslation();
   const { put } = useVacancies();
   const [error, setError] = useState<unknown>(null);
@@ -56,6 +57,9 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
   return (
     <article id={`vacancy-${v.id}`} className={`card vacancy${highlighted ? ' vacancy--highlight' : ''}`}>
       <header className="vacancy__head">
+        {select ? (
+          <input type="checkbox" className="vacancy__select" checked={select.checked} aria-label={t('batch.select', { title: v.title })} onChange={(e) => select.onChange(e.target.checked)} />
+        ) : null}
         {v.scoreState === 'scored' && v.score ? (
           <span className={`score score--${level(v.score.value)}`} title={t('vacancies.card.scoreTitle')}>{v.score.value}</span>
         ) : <span className="score score--none" aria-hidden="true">…</span>}

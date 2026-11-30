@@ -582,6 +582,7 @@
       "server": "The service did not accept the message right now. Please try again later."
     }
   },
+  "batch": { "select": "Select {{title}}", "prepare": "Prepare applications ({{count}})", "prepareOne": "Prepare application", "clear": "Clear", "progress": "Preparing applications: {{done}} of {{total}} · ready {{ready}}", "readyToReview": "Applications ready to review: {{count}}", "stopped": "Stopped.", "reviewNow": "Review now", "stop": "Stop", "continue": "Continue", "attachments": { "title": "Attach documents to every application?", "body": "For example certificates or references. Add them once here and tick \"always attach\" — they go with every application. You can also do this later in your profile.", "done": "Done", "notNow": "Not now" } },
   "vacancies": {
     "title": "Job offers",
     "incomplete": "To search, add at least one job title and a city (or \"remote only\") to your job wishes.",

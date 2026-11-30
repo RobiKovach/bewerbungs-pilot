@@ -582,6 +582,7 @@
       "server": "Der Dienst hat die Nachricht gerade nicht angenommen. Bitte versuchen Sie es später erneut."
     }
   },
+  "batch": { "select": "{{title}} auswählen", "prepare": "Bewerbungen vorbereiten ({{count}})", "prepareOne": "Bewerbung vorbereiten", "clear": "Auswahl aufheben", "progress": "Bewerbungen werden vorbereitet: {{done}} von {{total}} · fertig {{ready}}", "readyToReview": "Bewerbungen zum Ansehen bereit: {{count}}", "stopped": "Angehalten.", "reviewNow": "Jetzt ansehen", "stop": "Anhalten", "continue": "Weiter", "attachments": { "title": "Jeder Bewerbung Unterlagen beilegen?", "body": "Zum Beispiel Zeugnisse oder Zertifikate. Fügen Sie sie hier einmal hinzu und wählen Sie „immer beilegen“ — dann gehen sie mit jeder Bewerbung mit. Sie können das auch später im Profil tun.", "done": "Fertig", "notNow": "Jetzt nicht" } },
   "vacancies": {
     "title": "Stellenangebote",
     "incomplete": "Um zu suchen, fügen Sie in Ihren Jobwünschen mindestens einen Jobtitel und eine Stadt hinzu (oder „nur von zuhause“).",

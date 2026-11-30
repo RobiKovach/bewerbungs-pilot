@@ -582,6 +582,7 @@
       "server": "Usługa nie przyjęła teraz wiadomości. Spróbuj później."
     }
   },
+  "batch": { "select": "Wybierz {{title}}", "prepare": "Przygotuj aplikacje ({{count}})", "prepareOne": "Przygotuj aplikację", "clear": "Odznacz", "progress": "Przygotowuję aplikacje: {{done}} z {{total}} · gotowe {{ready}}", "readyToReview": "Aplikacje gotowe do przejrzenia: {{count}}", "stopped": "Zatrzymano.", "reviewNow": "Przejrzyj teraz", "stop": "Zatrzymaj", "continue": "Kontynuuj", "attachments": { "title": "Dołączać dokumenty do każdej aplikacji?", "body": "Na przykład świadectwa lub certyfikaty. Dodaj je tu raz i zaznacz „zawsze dołączaj” — pójdą z każdą aplikacją. Możesz to zrobić też później w profilu.", "done": "Gotowe", "notNow": "Nie teraz" } },
   "vacancies": {
     "title": "Oferty pracy",
     "incomplete": "Aby szukać, dodaj w swoich oczekiwaniach wobec pracy przynajmniej jedno stanowisko i miasto (albo „tylko zdalnie”).",

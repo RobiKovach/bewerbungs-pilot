@@ -9,8 +9,10 @@ import { VacancyCard } from './VacancyCard';
 const NO_SUBMITTED: SubmittedMap = new Map();
 
 /** `submitted`: vacancies the person applied to (from the applications list), shown in their own tab. */
-export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, renderExtra, submitted = NO_SUBMITTED }: {
+export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, renderExtra, submitted = NO_SUBMITTED, selectFor }: {
   tab: Tab; onTab: (t: Tab) => void; focusId?: string | null; toastMs?: number; renderExtra?: (v: Vacancy) => ReactNode; submitted?: SubmittedMap;
+  /** The batch checkbox of a card (0.16.0); null = not tickable. */
+  selectFor?: (v: Vacancy) => { checked: boolean; onChange: (checked: boolean) => void } | null;
 }) {
   const { t } = useTranslation();
   const { vacancies, put } = useVacancies();
@@ -35,7 +37,7 @@ export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, render
     setToast(null);
     put((await api.setVacancyStatus(id, 'new')).vacancy);
   };
-  const cardOf = (v: Vacancy) => <VacancyCard key={v.id} vacancy={v} highlighted={v.id === focusId} onHidden={onHidden} submitted={submitted.get(v.id) ?? null} extra={renderExtra?.(v)} />;
+  const cardOf = (v: Vacancy) => <VacancyCard key={v.id} vacancy={v} highlighted={v.id === focusId} onHidden={onHidden} submitted={submitted.get(v.id) ?? null} extra={renderExtra?.(v)} select={selectFor?.(v) ?? null} />;
 
   return (
     <div className="vacancy-list">
