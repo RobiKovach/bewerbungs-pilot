@@ -48,7 +48,7 @@ function setup(o: Opts = {}) {
   };
   const researchJob = {
     enqueue: vi.fn((id: string) => { researched.push(id); vacancies.update(id, (v) => { v.research = o.research ? o.research(id) : research('done'); }); }),
-    whenDone: vi.fn(async () => {}),
+    whenDone: vi.fn(async (id: string) => { void id; }),
   };
   const applications = {
     editableByVacancy: (vid: string) => packages.find((p) => p.vacancyId === vid && (p.status === 'draft' || p.status === 'approved')),
@@ -183,6 +183,24 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
     t.job.add(['a']);
     await t.job.whenIdle();
     expect(t.researched).toEqual([]);
+  });
+
+  it('a card whose research is queued or running is waited for (not started again) before the package is written', async () => {
+    for (const state of ['queued', 'running'] as const) {
+      const t = setup();
+      t.add('a', DE, { research: research(state) });
+      let packagesWhenResearchDone = -1;
+      t.researchJob.whenDone.mockImplementation(async (id: string) => {
+        packagesWhenResearchDone = t.created.length;
+        t.vacancies.update(id, (v) => { v.research = research('done'); });
+      });
+      t.job.add(['a']);
+      await t.job.whenIdle();
+      expect(t.researched).toEqual([]);
+      expect(packagesWhenResearchDone).toBe(0);
+      expect(t.created).toHaveLength(1);
+      expect(t.items()[0].state).toBe('ready');
+    }
   });
 
   it('Stop → the current item finishes its step and waits; resume continues', async () => {

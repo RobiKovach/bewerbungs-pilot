@@ -88,8 +88,14 @@ function DraftStory({ story, apply }: { story: Story; apply: (v: ProfileView) =>
     setBusy(true);
     setError(null);
     try {
-      apply(await api.saveStory(story.id, { title: story.title, text: text.trim(), kind: story.kind, disclosure: 'ok', confirmed: true }));
+      // The AI's "never mention" (the person said employers must not hear it) is kept: confirming never makes it usable.
+      apply(await api.saveStory(story.id, { title: story.title, text: text.trim(), kind: story.kind, disclosure: story.disclosure, confirmed: true }));
     } catch (err) { setError(err); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try { apply(await api.deleteStory(story.id)); } catch (err) { setError(err); } finally { setBusy(false); }
   };
   return (
     <div className="card story">
@@ -97,9 +103,11 @@ function DraftStory({ story, apply }: { story: Story; apply: (v: ProfileView) =>
       {editing
         ? <TextField multiline label={t('profile.stories.text')} value={text} maxLength={LIMITS.text} onChange={setText} />
         : <p>{story.text}</p>}
+      {story.disclosure === 'never' ? <p className="muted">{t('onboarding.story.private')}</p> : null}
       <div className="btn-row">
         <button type="button" className="btn" disabled={busy || !text.trim()} onClick={() => void confirm()}>{t('onboarding.story.yes')}</button>
         {!editing ? <button type="button" className="btn ghost" onClick={() => setEditing(true)}>{t('onboarding.read.change')}</button> : null}
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => void remove()}>{t('onboarding.story.remove')}</button>
       </div>
       {error ? <ErrorBanner error={error} /> : null}
     </div>

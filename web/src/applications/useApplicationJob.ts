@@ -7,6 +7,9 @@ export function jobError(state: ApplicationJobState | null): ApiError | null {
   return state?.state === 'failed' && state.error ? new ApiError(state.error.code, state.error.detailsForLog) : null;
 }
 
+/** The batch's own package job is not the person's: their actions go first and stop it (0.16.0), so it reads as idle. */
+const forPerson = (s: ApplicationJobState): ApplicationJobState => (s.byBatch ? { ...s, state: 'idle', error: null } : s);
+
 /** Reads the package job once; while it runs, polls every `pollMs` and calls `onFinished` when a run it saw running ends. */
 export function useApplicationJob({ pollMs = 2000, onFinished }: { pollMs?: number; onFinished?: (s: ApplicationJobState) => void } = {}) {
   const [state, setState] = useState<ApplicationJobState | null>(null);
@@ -15,7 +18,7 @@ export function useApplicationJob({ pollMs = 2000, onFinished }: { pollMs?: numb
   finished.current = onFinished;
   const health = usePollHealth();
   const { ok, failed } = health;
-  const read = useCallback((first: boolean) => api.applicationJob().then((s) => { ok(); return s; }, () => { failed(first); return null; }), [ok, failed]);
+  const read = useCallback((first: boolean) => api.applicationJob().then((s) => { ok(); return forPerson(s); }, () => { failed(first); return null; }), [ok, failed]);
 
   useEffect(() => {
     let alive = true;

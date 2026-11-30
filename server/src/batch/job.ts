@@ -208,9 +208,12 @@ export class BatchJob {
   /** false = the item ended here (gone meanwhile or the batch stopped on an AI problem). */
   private async research(id: string): Promise<boolean> {
     const card = this.d.vacancies.get(id);
-    if (card?.research && card.research.state !== 'failed') return true;
+    if (card?.research?.state === 'done') return true;
     this.setItem(id, { state: 'researching' });
-    this.d.research.enqueue(id);
+    // Queued or running already (a pasted link starts its research when added): wait for it, never start it again —
+    // starting again would stop a running one.
+    const pending = card?.research?.state === 'queued' || card?.research?.state === 'running';
+    if (!pending) this.d.research.enqueue(id);
     await this.d.research.whenDone(id);
     const after = this.d.vacancies.get(id);
     if (!after || after.status === 'hidden') { this.setItem(id, { state: 'skipped' }); return false; }

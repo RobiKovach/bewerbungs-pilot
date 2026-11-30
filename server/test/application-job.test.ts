@@ -423,6 +423,17 @@ describe('batch creates (0.16.0): the person goes first', () => {
     expect(t.job.state()).toMatchObject({ state: 'done', applicationId: 'app1' });
   });
 
+  it('a batch create is marked byBatch in the job state; a job the person starts is not', async () => {
+    const t = setup();
+    const running = t.job.runForBatch({ vacancyId: 'fav1', language: 'de' });
+    expect(t.job.state()).toMatchObject({ state: 'running', byBatch: true });
+    await running;
+    expect(t.job.state()).toMatchObject({ state: 'done', byBatch: true });
+    const t2 = setup();
+    expect(t2.job.start({ kind: 'create', vacancyId: 'fav1', language: 'de' }).byBatch).toBe(false);
+    await t2.job.whenIdle();
+  });
+
   it('runForBatch resolves failed with the code; pre-check errors too', async () => {
     const t = setup();
     t.printer.isAvailable = false;

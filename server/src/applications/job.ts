@@ -39,7 +39,7 @@ export interface ApplicationJobDeps {
 }
 
 export function idleJobState(): ApplicationJobState {
-  return { state: 'idle', kind: null, vacancyId: null, applicationId: null, error: null, startedAt: null, finishedAt: null };
+  return { state: 'idle', kind: null, vacancyId: null, applicationId: null, error: null, startedAt: null, finishedAt: null, byBatch: false };
 }
 
 /** Any change the person did not approve yet makes the package a draft again (spec, section 1). */
@@ -172,7 +172,7 @@ export class ApplicationJob {
     const gen = ++this.gen;
     this.owner = owner;
     this.ctrl = new AbortController();
-    this.set({ ...idleJobState(), state: 'running', kind: req.kind, vacancyId, applicationId, startedAt: this.stamp() });
+    this.set({ ...idleJobState(), state: 'running', kind: req.kind, vacancyId, applicationId, startedAt: this.stamp(), byBatch: owner === 'batch' });
     const signal = this.ctrl.signal;
     const latest = () => gen === this.gen;
     this.running = before.then(() => this.run(req, profile, signal)).then(

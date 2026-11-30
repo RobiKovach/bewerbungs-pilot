@@ -204,4 +204,9 @@ export interface ApplicationJobState {
   error: { code: ErrorCode; detailsForLog: string } | null;
   startedAt: string | null;
   finishedAt: string | null;
+  /**
+   * The batch runs this job (0.16.0). The person's own actions go first and stop it, so the pages treat it as idle;
+   * absent in states saved before 0.16.0.
+   */
+  byBatch?: boolean;
 }

@@ -135,6 +135,27 @@ describe('the short welcome steps (0.16.0)', () => {
     expect(next).toBe(1);
   });
 
+  it('story: a draft the AI marked "never mention" stays never when confirmed and does not count; a draft can be removed', async () => {
+    const q = { id: 'q1', question: 'What project are you proud of?', why: '' };
+    const secret = { id: 'st1', title: 'Bank portal', text: 'I built a portal for a bank under NDA.', kind: 'client' as const, disclosure: 'never' as const, confirmed: false };
+    const other = { id: 'st2', title: 'Shop', text: 'A small shop.', kind: 'work' as const, disclosure: 'ok' as const, confirmed: false };
+    const drafts = profileWith((p) => { p.stories = [secret, other]; });
+    const afterYes = profileWith((p) => { p.stories = [{ ...secret, confirmed: true }, other]; });
+    const afterRemove = profileWith((p) => { p.stories = [{ ...secret, confirmed: true }]; p.pendingQuestions = [q]; });
+    const { f, user } = mount(<StoryStep stepId="story" onNext={() => undefined} />, {
+      'PUT /api/profile/stories/st1': () => ({ body: viewOf(afterYes) }),
+      'DELETE /api/profile/stories/st2': () => ({ body: viewOf(afterRemove) }),
+    }, drafts);
+    expect(await screen.findByText(/never used in your applications/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Yes, this is true' }));
+    expect(bodyOf(f, '/api/profile/stories/st1')).toMatchObject({ disclosure: 'never', confirmed: true });
+    expect(await screen.findByText('Shop')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(f.mock.calls.some((c) => c[0] === '/api/profile/stories/st2' && c[1]?.method === 'DELETE')).toBe(true);
+    expect(await screen.findByText('What project are you proud of?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
   it('done (simple): starts the search and opens the offers', async () => {
     const server = settingsRoutes(baseSettings({ onboarding: { currentStep: 'done', completed: false, flow: 'simple' } }));
     const f = mockFetch({ ...server.routes, 'POST /api/vacancies/search': () => ({ body: { state: 'running' } }) });
