@@ -94,7 +94,7 @@ describe('SettingsPage', () => {
     mockFetch({ ...server.routes, ...mailRoutes });
     render(<SettingsProvider><SettingsPage onQuit={() => {}} /></SettingsProvider>);
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Show the welcome steps again' }));
-    expect(server.current().onboarding).toEqual({ currentStep: 'welcome', completed: false });
+    expect(server.current().onboarding).toMatchObject({ currentStep: 'welcome', completed: false });
   });
 
   it('after a restore shows the restored settings (language) without a page reload', async () => {

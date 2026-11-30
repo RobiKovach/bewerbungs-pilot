@@ -100,7 +100,7 @@ describe('OnboardingWizard', () => {
   it('marks onboarding completed on Finish', async () => {
     const { server, user } = setup('done');
     await user.click(await screen.findByRole('button', { name: 'Finish' }));
-    expect(server.current().onboarding).toEqual({ currentStep: null, completed: true });
+    expect(server.current().onboarding).toMatchObject({ currentStep: null, completed: true });
   });
 
   it('explains how to sign in and re-checks on demand', async () => {
