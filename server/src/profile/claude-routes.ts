@@ -28,6 +28,8 @@ const answersBody = {
         properties: { questionId: { type: 'string', maxLength: 64 }, answer: { type: 'string', maxLength: LIMITS.text } },
       },
     },
+    /** The short welcome steps ask one question at a time (0.16.0): only the answered ones are forgotten. */
+    keepOthers: { type: 'boolean' },
   },
 };
 
@@ -100,7 +102,7 @@ export async function registerClaudeRoutes(app: FastifyInstance, d: ProfileRoute
 
   app.post('/api/profile/stories/structure', { schema: { body: answersBody } }, async (req, reply) => {
     const signal = abortOnClose(reply);
-    const { answers } = req.body as { answers: StoryAnswer[] };
+    const { answers, keepOthers = false } = req.body as { answers: StoryAnswer[]; keepOthers?: boolean };
     const before = d.store.get();
     const answered = answers.filter((a) => a.answer.trim()).map((a) => {
       const q = before.pendingQuestions.find((x) => x.id === a.questionId);
@@ -112,7 +114,8 @@ export async function registerClaudeRoutes(app: FastifyInstance, d: ProfileRoute
     return toView(d.store.update((p) => {
       const room = Math.max(0, LIMITS.stories - p.stories.length);
       p.stories.push(...toStories(out, newId).slice(0, room));
-      p.pendingQuestions = [];
+      const answeredIds = new Set(answers.filter((a) => a.answer.trim()).map((a) => a.questionId));
+      p.pendingQuestions = keepOthers ? p.pendingQuestions.filter((q) => !answeredIds.has(q.id)) : [];
     }));
   });
 }

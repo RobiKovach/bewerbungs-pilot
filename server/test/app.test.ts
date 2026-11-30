@@ -46,6 +46,13 @@ describe('api', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ language: 'pl', onboarding: { currentStep: 'claude', completed: false } });
   });
+  it('patches the welcome flow and the attachments question (0.16.0); an unknown flow → 400', async () => {
+    const { app } = await makeApp();
+    const res = await app.inject({ method: 'PATCH', url: '/api/settings', headers: H, payload: { onboarding: { flow: 'classic', currentStep: 'profile', attachmentsAsked: true } } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().onboarding).toMatchObject({ flow: 'classic', currentStep: 'profile', attachmentsAsked: true });
+    expect((await app.inject({ method: 'PATCH', url: '/api/settings', headers: H, payload: { onboarding: { flow: 'fast' } } })).statusCode).toBe(400);
+  });
   it('refuses an unsupported language', async () => {
     const { app } = await makeApp();
     const res = await app.inject({ method: 'PATCH', url: '/api/settings', headers: H, payload: { language: 'fr' } });

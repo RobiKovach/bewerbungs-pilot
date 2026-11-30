@@ -427,6 +427,22 @@ describe('follow-up questions and stories', () => {
     expect(prompt).toMatch(/<<<UNTRUSTED_NEVER_MENTION_[0-9a-f]{16}>>>[\s\S]*Kunde X/);
   });
 
+  it('keepOthers (0.16.0, one question at a time): only the answered question is forgotten', async () => {
+    const provider = scriptedClaude({
+      questions: QUESTIONS,
+      stories: { stories: [{ title: 'Bakery website', text: 'I built a website for a small bakery.', kind: 'client', disclosure: 'ok' }] },
+    });
+    const { app } = await makeApp({ provider });
+    const [q1, q2, q3] = (await app.inject({ method: 'POST', url: '/api/profile/followups', headers: H, payload: {} })).json().profile.pendingQuestions;
+    const res = await app.inject({
+      method: 'POST', url: '/api/profile/stories/structure', headers: H,
+      payload: { answers: [{ questionId: q1.id, answer: 'A website for a bakery' }], keepOthers: true },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().profile.pendingQuestions.map((q: { id: string }) => q.id)).toEqual([q2.id, q3.id]);
+    expect(res.json().profile.stories).toHaveLength(1);
+  });
+
   it('refuses unknown questions and empty answers without calling Claude', async () => {
     const provider = scriptedClaude({ questions: QUESTIONS, stories: { stories: [] } });
     const { app } = await makeApp({ provider });

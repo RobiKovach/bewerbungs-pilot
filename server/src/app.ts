@@ -177,6 +177,8 @@ const settingsPatchSchema = {
       properties: {
         currentStep: { type: ['string', 'null'], maxLength: 64 },
         completed: { type: 'boolean' },
+        flow: { type: 'string', enum: ['classic', 'simple'] },
+        attachmentsAsked: { type: 'boolean' },
       },
     },
     llm: {

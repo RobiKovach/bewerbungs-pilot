@@ -165,8 +165,9 @@ export const api = {
   uploadCv: (file: File, signal?: AbortSignal) => upload<CvResult>('/api/profile/cv', file, fileName(file, 'cv'), signal),
   askFollowUps: (signal?: AbortSignal) => request<ProfileView>('POST', '/api/profile/followups', {}, signal),
   skipFollowUps: () => request<ProfileView>('DELETE', '/api/profile/followups'),
-  structureStories: (answers: StoryAnswer[], signal?: AbortSignal) =>
-    request<ProfileView>('POST', '/api/profile/stories/structure', { answers }, signal),
+  /** keepOthers: forget only the answered questions (the short welcome steps ask one at a time). */
+  structureStories: (answers: StoryAnswer[], signal?: AbortSignal, keepOthers = false) =>
+    request<ProfileView>('POST', '/api/profile/stories/structure', keepOthers ? { answers, keepOthers } : { answers }, signal),
   addStory: (story: StoryInput) => request<ProfileView>('POST', '/api/profile/stories', story),
   saveStory: (id: string, story: StoryInput & { confirmed: boolean }) => request<ProfileView>('PUT', `/api/profile/stories/${id}`, story),
   deleteStory: (id: string) => request<ProfileView>('DELETE', `/api/profile/stories/${id}`),

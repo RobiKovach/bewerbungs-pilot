@@ -189,8 +189,10 @@ describe('settings v2 — llm.provider', () => {
   });
   it('the server step order matches the web onboarding steps', () => {
     const src = fs.readFileSync(new URL('../../web/src/onboarding/steps.ts', import.meta.url), 'utf8');
-    const ids = [...src.matchAll(/\{ id: '([a-z-]+)'/g)].map((m) => m[1]);
-    expect(ids).toEqual([...ONBOARDING_STEP_ORDER]);
+    const ids = (part: string) => [...part.matchAll(/\{ id: '([a-z-]+)'/g)].map((m) => m[1]);
+    const [classic, simple] = src.split('export const SIMPLE_STEPS');
+    expect(ids(classic)).toEqual([...ONBOARDING_STEP_ORDER]);
+    expect(ids(simple)).toEqual([...SIMPLE_STEP_ORDER]);
   });
   it('a v2 file keeps null even when onboarding is completed ("continue anyway")', () => {
     const dir = tmpDir();
