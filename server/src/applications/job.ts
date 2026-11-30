@@ -194,6 +194,13 @@ export class ApplicationJob {
     this.ctrl?.abort();
   }
 
+  /** The person's Cancel (0.16.1): stops only a job the person started, never the batch's own create. */
+  cancelMine(): boolean {
+    if (this.current.state !== 'running' || this.owner !== 'person') return false;
+    this.ctrl?.abort();
+    return true;
+  }
+
   whenIdle(): Promise<void> {
     return this.running;
   }

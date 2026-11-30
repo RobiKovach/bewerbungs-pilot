@@ -461,6 +461,28 @@ describe('batch creates (0.16.0): the person goes first', () => {
     expect(t.store.editableByVacancy('fav2')).toBeDefined();
   });
 
+  it('the person\'s Cancel never stops a batch create (0.16.1): cancelMine is false and the batch package is written', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const t = setup({ provider: packageClaude({ before: () => gate }) });
+    const batchRun = t.job.runForBatch({ vacancyId: 'fav1', language: 'de' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.job.cancelMine()).toBe(false);
+    release();
+    expect((await batchRun).kind).toBe('done');
+  });
+
+  it('cancelMine stops the person\'s own job', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const t = setup({ provider: packageClaude({ before: () => gate }) });
+    t.job.start({ kind: 'create', vacancyId: 'fav1', language: 'de' });
+    expect(t.job.cancelMine()).toBe(true);
+    release();
+    while (t.job.state().state === 'running') await t.job.whenIdle();
+    expect(t.job.state().state).toBe('cancelled');
+  });
+
   it('a person\'s job is never preempted: runForBatch while it runs → failed packageBusy-free CONFLICT is not thrown, the batch waits', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });

@@ -16,8 +16,13 @@ export const BATCH_LIMIT = 10;
 
 const ACTIVE: readonly BatchItemState[] = ['waiting', 'checking', 'researching', 'writing'];
 const WORKING: readonly BatchItemState[] = ['checking', 'researching', 'writing'];
-/** AI problems that would fail every next offer the same way: the batch stops, like the search's scoring (spec 7.2). */
-const STOP_CODES: readonly ErrorCode[] = ['LLM_LIMIT', 'LLM_NOT_CHOSEN', 'LLM_NOT_LOGGED_IN', 'LLM_NOT_INSTALLED'];
+/**
+ * Problems that would fail every next offer the same way: the batch stops, like the search's scoring (spec 7.2) — the
+ * AI ones, and since 0.16.1 no browser for the PDFs and a profile that is no longer ready (one message, not ten).
+ */
+const STOP_CODES: readonly ErrorCode[] = ['LLM_LIMIT', 'LLM_NOT_CHOSEN', 'LLM_NOT_LOGGED_IN', 'LLM_NOT_INSTALLED', 'BROWSER_MISSING', 'PROFILE_NOT_READY'];
+/** Items that still need the person's decision: a new batch keeps them (0.16.1). */
+const UNDECIDED: readonly BatchItemState[] = ['offline', 'failed'];
 /** A package in one of these has left: the queue shows it as sent. */
 const LEFT: ReadonlySet<ApplicationStatus> = new Set(['sent', 'submitted', 'interview', 'rejected', 'offer', 'withdrawn']);
 const BUSY_POLL_MS = 100;
@@ -92,8 +97,12 @@ export class BatchJob {
       if (!v || v.status === 'hidden') throw new AppError('BAD_REQUEST', `vacancy ${id} cannot be prepared`);
     }
     let b = this.view().batch as Batch | null;
-    // Everything of the last batch is done: the new ticks start a fresh one.
-    if (b && !b.items.some((i) => ACTIVE.includes(i.state) || i.state === 'ready')) b = null;
+    // Everything of the last batch is done: the new ticks start a fresh one, which keeps the offers that still need a
+    // decision (gone from the board, could not be prepared) so their lines are not lost.
+    if (b && !b.items.some((i) => ACTIVE.includes(i.state) || i.state === 'ready')) {
+      const keep = b.items.filter((i) => UNDECIDED.includes(i.state));
+      b = keep.length > 0 ? { ...b, id: this.newId(), createdAt: this.now().toISOString(), items: keep, paused: null } : null;
+    }
     const known = new Set(b?.items.map((i) => i.vacancyId) ?? []);
     const fresh = [...new Set(vacancyIds)].filter((id) => !known.has(id));
     const active = b?.items.filter((i) => ACTIVE.includes(i.state)).length ?? 0;
@@ -185,7 +194,10 @@ export class BatchJob {
       if (!v || v.status === 'hidden') { this.setItem(id, { state: 'skipped' }); return; }
       if (!this.item(id)?.force) {
         this.setItem(id, { state: 'checking' });
-        if ((await this.d.online(v, this.ctrl.signal)) === 'gone') {
+        const online = await this.d.online(v, this.ctrl.signal);
+        // Hidden by the person while it was checked: that wins (0.16.1).
+        if (this.skippedIfHidden(id)) return;
+        if (online === 'gone') {
           // The person chose it: it stays a favourite with the "removed from the board" mark, so "Create anyway" works.
           this.d.vacancies.update(id, (x) => { x.status = 'favorite'; x.offline = true; });
           this.setItem(id, { state: 'offline' });
@@ -197,6 +209,8 @@ export class BatchJob {
       if (!(await this.research(id))) return;
       if (this.backToWaitingIfStopped(id)) return;
       await this.writePackage(id, v);
+      // Hidden while the package was written: the package stays under "Applications", but not in the review queue.
+      if (this.item(id)?.state === 'ready') this.skippedIfHidden(id);
     } catch (err) {
       this.d.logger.warn('batch.item_failed', { code: codeOf(err) });
       this.setItem(id, { state: 'failed', error: codeOf(err) });
@@ -245,6 +259,13 @@ export class BatchJob {
     }
     const lowEnglish = language === 'en' && englishBelowB2(this.d.profile().sections.languages.data.items);
     this.setItem(id, { state: 'ready', applicationId: out.applicationId, error: null, note: lowEnglish ? 'englishBelowB2' : null });
+  }
+
+  private skippedIfHidden(id: string): boolean {
+    const v = this.d.vacancies.get(id);
+    if (v && v.status !== 'hidden') return false;
+    this.setItem(id, { state: 'skipped' });
+    return true;
   }
 
   private backToWaitingIfStopped(id: string): boolean {

@@ -180,8 +180,7 @@ export async function registerApplicationRoutes(app: FastifyInstance, d: Applica
   app.get('/api/applications/job', async () => d.job.state());
 
   app.post('/api/applications/job/cancel', async () => {
-    d.job.cancel();
-    await d.job.whenIdle();
+    if (d.job.cancelMine()) await d.job.whenIdle();
     return d.job.state();
   });
 

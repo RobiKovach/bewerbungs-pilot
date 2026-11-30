@@ -141,7 +141,51 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
     expect(t.items()).toMatchObject([{ state: 'ready', error: null, applicationId: 'p-a' }, { state: 'ready' }]);
   });
 
-  for (const code of ['LLM_LIMIT', 'LLM_NOT_CHOSEN', 'LLM_NOT_LOGGED_IN', 'LLM_NOT_INSTALLED'] as const) {
+  it('0.16.1: an offer hidden while it is checked stays hidden → skipped, no research, no package', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const t = setup({ online: async () => { await gate; return 'online'; } });
+    t.add('a');
+    t.job.add(['a']);
+    await vi.waitFor(() => expect(t.online).toHaveBeenCalledTimes(1));
+    t.vacancies.update('a', (v) => { v.status = 'hidden'; v.hiddenAt = '2026-11-30T10:01:00.000Z'; });
+    release();
+    await t.job.whenIdle();
+    expect(t.states()).toEqual(['a:skipped']);
+    expect(t.vacancies.require('a').status).toBe('hidden');
+    expect(t.researched).toEqual([]);
+    expect(t.created).toEqual([]);
+  });
+
+  it('0.16.1: a gone offer hidden while it is checked stays hidden → skipped, not offline', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const t = setup({ online: async () => { await gate; return 'gone'; } });
+    t.add('a');
+    t.job.add(['a']);
+    await vi.waitFor(() => expect(t.online).toHaveBeenCalledTimes(1));
+    t.vacancies.update('a', (v) => { v.status = 'hidden'; v.hiddenAt = '2026-11-30T10:01:00.000Z'; });
+    release();
+    await t.job.whenIdle();
+    expect(t.states()).toEqual(['a:skipped']);
+    expect(t.vacancies.require('a').status).toBe('hidden');
+  });
+
+  it('0.16.1: an offer hidden while its package is written → skipped in the queue, the card stays hidden', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const t = setup({ create: async (id) => { await gate; return { kind: 'done', applicationId: `p-${id}` }; } });
+    t.add('a');
+    t.job.add(['a']);
+    await vi.waitFor(() => expect(t.created).toHaveLength(1));
+    t.vacancies.update('a', (v) => { v.status = 'hidden'; v.hiddenAt = '2026-11-30T10:01:00.000Z'; });
+    release();
+    await t.job.whenIdle();
+    expect(t.states()).toEqual(['a:skipped']);
+    expect(t.vacancies.require('a').status).toBe('hidden');
+  });
+
+  for (const code of ['LLM_LIMIT', 'LLM_NOT_CHOSEN', 'LLM_NOT_LOGGED_IN', 'LLM_NOT_INSTALLED', 'BROWSER_MISSING', 'PROFILE_NOT_READY'] as const) {
     it(`Review Focus 4: ${code} on item 2 → items 2–3 waiting with the code, batch paused; resume continues`, async () => {
       let stop = true;
       const t = setup({ create: (id) => (id === 'b' && stop ? { kind: 'failed', code } : { kind: 'done', applicationId: `p-${id}` }) });
@@ -354,6 +398,18 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
     t.job.add(['b']);
     await t.job.whenIdle();
     expect(t.states()).toEqual(['b:ready']);
+  });
+
+  it('0.16.1: add after everything finished keeps offline and failed items of the last batch (they still need a decision)', async () => {
+    const t = setup({ online: (v) => (v.id === 'a' ? 'gone' : 'online'), create: (id) => (id === 'b' ? { kind: 'failed', code: 'LLM_BAD_OUTPUT' } : { kind: 'done', applicationId: `p-${id}` }) });
+    t.add('a'); t.add('b'); t.add('c'); t.add('d');
+    t.job.add(['a', 'b', 'c']);
+    await t.job.whenIdle();
+    t.job.skip('c');
+    expect(t.states()).toEqual(['a:offline', 'b:failed', 'c:skipped']);
+    t.job.add(['d']);
+    await t.job.whenIdle();
+    expect(t.states()).toEqual(['a:offline', 'b:failed', 'd:ready']);
   });
 });
 
