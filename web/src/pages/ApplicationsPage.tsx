@@ -28,7 +28,8 @@ const FILTERS = [
 type FilterId = (typeof FILTERS)[number]['id'];
 
 export function applicationIdFromHash(hash: string): string | null {
-  const m = /^#\/applications\/([A-Za-z0-9_-]{1,64})$/.exec(hash);
+  // ?from=review (0.16.0): opened from the review queue — the editor offers the way back.
+  const m = /^#\/applications\/([A-Za-z0-9_-]{1,64})(\?from=review)?$/.exec(hash);
   return m ? m[1] : null;
 }
 
@@ -109,5 +110,5 @@ export function ApplicationsPage({ pollMs }: { pollMs?: number } = {}) {
   const interviewId = interviewRouteId(hash);
   if (interviewId) return <InterviewPage key={interviewId} id={interviewId} />;
   const id = applicationIdFromHash(hash);
-  return id ? <ApplicationEditor key={id} id={id} pollMs={pollMs} /> : <ApplicationList />;
+  return id ? <ApplicationEditor key={id} id={id} pollMs={pollMs} fromReview={hash.endsWith('?from=review')} /> : <ApplicationList />;
 }

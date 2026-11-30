@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { LIMITS } from '../../profile/constants';
+import { NumberField, TextField } from '../../profile/fields';
 import { ProfileProvider, useProfile } from '../../profile/ProfileContext';
 import { SectionCard } from '../../profile/SectionCard';
 import { useHasUnsaved } from '../../profile/unsaved';
@@ -84,15 +85,12 @@ function Body({ onNext }: StepProps) {
       <div className="card">
         <h2>{t('onboarding.read.wishesTitle')}</h2>
         <TitlesField titles={wishes.jobTitles} onChange={(jobTitles) => setWishes({ ...wishes, jobTitles })} />
-        <div className="form-grid">
-          <label>{t('onboarding.read.place')}
-            <input value={place} maxLength={LIMITS.name} disabled={remoteOnly} onChange={(e) => setWishes({ ...wishes, locations: [e.target.value] })} />
-          </label>
-          <label>{t('onboarding.read.radius')}
-            <input type="number" min={0} max={1000} value={wishes.radiusKm ?? ''} disabled={remoteOnly}
-              onChange={(e) => setWishes({ ...wishes, radiusKm: e.target.value === '' ? null : Math.max(0, Math.min(1000, Math.round(Number(e.target.value)))) })} />
-          </label>
-        </div>
+        {remoteOnly ? null : (
+          <div className="form-grid">
+            <TextField label={t('onboarding.read.place')} value={place} maxLength={LIMITS.name} onChange={(v) => setWishes({ ...wishes, locations: [v] })} />
+            <NumberField label={t('onboarding.read.radius')} value={wishes.radiusKm} max={1000} onChange={(radiusKm) => setWishes({ ...wishes, radiusKm })} />
+          </div>
+        )}
         <label className="check">
           <input type="checkbox" checked={remoteOnly} onChange={(e) => setWishes({ ...wishes, remote: e.target.checked ? 'remote' : 'any' })} />
           {' '}{t('onboarding.read.remoteOnly')}

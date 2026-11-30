@@ -13,4 +13,4 @@ export type {
   KnownFormId, NachweisAudience, NachweisBlank, NachweisCandidate, NachweisSetup, NachweisView,
 } from '@bp/shared';
 
-export type Route = 'home' | 'profile' | 'vacancies' | 'applications' | 'guide' | 'settings';
+export type Route = 'home' | 'profile' | 'vacancies' | 'applications' | 'guide' | 'settings' | 'review';

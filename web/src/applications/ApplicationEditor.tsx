@@ -33,7 +33,7 @@ const TABS = ['letter', 'cv', 'attachments'] as const;
 const AA_OFFER = /^https:\/\/www\.arbeitsagentur\.de\/jobsuche\/jobdetail\//;
 type Tab = (typeof TABS)[number];
 
-export function ApplicationEditor({ id, pollMs }: { id: string; pollMs?: number }) {
+export function ApplicationEditor({ id, pollMs, fromReview = false }: { id: string; pollMs?: number; fromReview?: boolean }) {
   const { t } = useTranslation();
   const [view, setView] = useState<ApplicationView | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -166,7 +166,7 @@ export function ApplicationEditor({ id, pollMs }: { id: string; pollMs?: number 
   return (
     <section className="app-editor">
       <div inert={mailOpen} className={mailOpen ? 'behind-dialog' : undefined}>
-      <p><a href="#/applications">{t('applications.back')}</a></p>
+      <p>{fromReview ? <a href="#/review">{t('review.backToQueue')}</a> : <a href="#/applications">{t('applications.back')}</a>}</p>
       <h1>{a.vacancy.company} — {a.vacancy.title}</h1>
       <p className="app-row__meta">
         <span className={`badge status-${a.status}`}>{t(`applications.status.${a.status}`)}</span>

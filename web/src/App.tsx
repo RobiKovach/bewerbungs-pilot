@@ -5,6 +5,7 @@ import { DailySearchBanner } from './components/DailySearchBanner';
 import { useIsDemo } from './components/DemoBanner';
 import { BatchProvider } from './batch/BatchContext';
 import { BatchProgress } from './batch/BatchProgress';
+import { ReviewPage } from './pages/ReviewPage';
 import { Layout } from './components/Layout';
 import { confirmLeave, setUnsaved } from './leaveGuard';
 import { OnboardingWizard } from './onboarding/OnboardingWizard';
@@ -24,7 +25,7 @@ function routeFromHash(hash: string): Route {
   const r = hash.replace(/^#\/?/, '');
   if (r === 'applications' || r.startsWith('applications/')) return 'applications';
   if (r === 'settings' || r.startsWith('settings/')) return 'settings';
-  return r === 'guide' || r === 'profile' || r === 'vacancies' ? r : 'home';
+  return r === 'guide' || r === 'profile' || r === 'vacancies' || r === 'review' ? r : 'home';
 }
 
 export function App() {
@@ -58,6 +59,7 @@ export function App() {
   else if (route === 'profile') page = <ProfilePage />;
   else if (route === 'vacancies') page = <VacanciesPage />;
   else if (route === 'applications') page = <ApplicationsPage />;
+  else if (route === 'review') page = <ReviewPage />;
   return (
     // App-wide: any form with unsaved changes makes leaving it (page, language, Quit, closing the tab) ask first.
     <UnsavedProvider onChange={setUnsaved}>
