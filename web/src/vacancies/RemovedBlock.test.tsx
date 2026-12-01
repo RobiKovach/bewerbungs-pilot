@@ -8,7 +8,7 @@ import { vac, vacancyServer } from '../test/vacancyFixtures';
 import { VacanciesPage } from '../pages/VacanciesPage';
 import type { Vacancy } from '../types';
 
-function setup(list: Vacancy[], applications: unknown[] = []) {
+function setup(list: Vacancy[], applications: unknown[] | 'fail' = []) {
   const server = vacancyServer({ list });
   const calls: string[] = [];
   const statusRoutes = Object.fromEntries(list.map((v) => [`POST /api/vacancies/${v.id}/status`, ((init?: RequestInit) => {
@@ -22,7 +22,7 @@ function setup(list: Vacancy[], applications: unknown[] = []) {
     Object.assign(v, { offlineKept: true });
     return { body: { vacancy: { ...v } } };
   }) as RouteHandler]));
-  mockFetch({ ...server.routes, ...statusRoutes, ...keepRoutes, 'GET /api/applications': () => ({ body: { applications } }) });
+  mockFetch({ ...server.routes, ...statusRoutes, ...keepRoutes, 'GET /api/applications': () => (applications === 'fail' ? { status: 500, body: { error: { code: 'INTERNAL', message: 'x' } } } : { body: { applications } }) });
   render(<SettingsProvider><VacanciesPage toastMs={5000} /></SettingsProvider>);
   return { calls, user: userEvent.setup() };
 }
@@ -41,11 +41,13 @@ describe('removed favourites (0.17.0)', () => {
     expect(within(block).getByRole('link', { name: 'Alpha GmbH — Gone' })).toBeInTheDocument();
     expect(within(block).getByText(/Beta GmbH — Guess/).closest('li')).toHaveTextContent('(probably)');
     expect(within(block).queryByText(/Kept|Live/)).toBeNull();
-    await user.click(within(block).getByRole('button', { name: 'Hide all (2)' }));
-    await waitFor(() => expect(calls).toEqual([`${gone.id}:hidden`, `${guess.id}:hidden`]));
-    expect(screen.queryByRole('region', { name: /removed from the job site/ })).toBeNull();
+    // Final review I5: "Hide all" hides only what the board says is gone; a guess of our page check is hidden one by one.
+    await user.click(within(block).getByRole('button', { name: 'Hide all (1)' }));
+    await waitFor(() => expect(calls).toEqual([`${gone.id}:hidden`]));
+    expect(await screen.findByRole('region', { name: 'Favourites removed from the job site: 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Hide all/ })).toBeNull();
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(calls.slice(2)).toEqual([`${gone.id}:new`, `${gone.id}:favorite`, `${guess.id}:new`, `${guess.id}:favorite`]));
+    await waitFor(() => expect(calls.slice(1)).toEqual([`${gone.id}:new`, `${gone.id}:favorite`]));
     expect(await screen.findByRole('region', { name: 'Favourites removed from the job site: 2' })).toBeInTheDocument();
   });
 
@@ -71,6 +73,15 @@ describe('removed favourites (0.17.0)', () => {
     await waitFor(() => expect(within(card('Gone')).queryByText('This offer has been removed from the job site.')).toBeNull());
     expect(within(card('Gone')).getByText('removed by the job board')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Favourites removed from the job site: 1' })).toBeInTheDocument();
+  });
+
+  it('final review I3: until the applications list is there (or when it fails) no block and no Hide/Keep line', async () => {
+    const { user } = setup([vac({ title: 'Gone', status: 'favorite', offline: true })], 'fail');
+    await openFavourites(user);
+    await screen.findByRole('heading', { name: 'Gone' });
+    expect(screen.queryByRole('region', { name: /removed from the job site/ })).toBeNull();
+    expect(within(card('Gone')).queryByRole('button', { name: 'Keep' })).toBeNull();
+    expect(within(card('Gone')).getByText('removed by the job board')).toBeInTheDocument();
   });
 
   it('no block when nothing qualifies', async () => {

@@ -95,6 +95,17 @@ describe('BatchJob (0.16.0, spec 7.2–7.3)', () => {
     expect(t.created.map((c) => c.vacancyId)).toEqual(['a']);
   });
 
+  it('final review I1: an offer the batch finds online loses its removed marks; unknown keeps them', async () => {
+    const t = setup({ online: (v) => (v.id === 'a' ? 'online' : 'unknown') });
+    const marks = { status: 'favorite' as const, offline: true, offlineHow: 'page' as const, offlineKept: true as const };
+    t.add('a', DE, marks); t.add('u', DE, marks);
+    t.job.add(['a', 'u']);
+    await t.job.whenIdle();
+    const a = t.vacancies.require('a');
+    expect([a.offline, a.offlineHow, a.offlineKept]).toEqual([undefined, undefined, undefined]);
+    expect(t.vacancies.require('u')).toMatchObject({ offline: true, offlineHow: 'page' });
+  });
+
   it('an unknown online answer (network) counts as online', async () => {
     const t = setup({ online: () => 'unknown' });
     t.add('a');

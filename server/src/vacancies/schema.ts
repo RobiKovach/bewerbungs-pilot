@@ -160,6 +160,7 @@ const VACANCY = obj({
   // 0.17.0: how the removal is known, and "Keep" pressed.
   offlineHow: { enum: ['board', 'page'] },
   offlineKept: { const: true },
+  pageCheckedAt: { type: 'string', maxLength: 40 },
 });
 
 const FILE = obj({ schemaVersion: { const: VACANCIES_SCHEMA_VERSION }, vacancies: { type: 'array', items: VACANCY } });

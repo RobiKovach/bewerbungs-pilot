@@ -25,6 +25,9 @@ export function RemovedBlock({ vacancies, submitted, onShow, toastMs = 8000 }: {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const items = vacancies.filter((v) => isRemovedWarning(v, submitted));
+  // Only what the board itself says is gone is hidden in one click; a guess of our own page check (`page`) is listed but
+  // hidden one by one from its card, after the person looked (final review I5).
+  const certain = items.filter((v) => v.offlineHow !== 'page');
   const { put } = useVacancies();
 
   const hideAll = async () => {
@@ -32,7 +35,7 @@ export function RemovedBlock({ vacancies, submitted, onShow, toastMs = 8000 }: {
     setError(null);
     const done: string[] = [];
     try {
-      for (const v of items) {
+      for (const v of certain) {
         put((await api.setVacancyStatus(v.id, 'hidden')).vacancy);
         done.push(v.id);
       }
@@ -74,9 +77,11 @@ export function RemovedBlock({ vacancies, submitted, onShow, toastMs = 8000 }: {
               </li>
             ))}
           </ul>
-          <div className="btn-row">
-            <button type="button" className="btn small" disabled={busy} onClick={() => void hideAll()}>{t('vacancies.removed.hideAll', { count: items.length })}</button>
-          </div>
+          {certain.length > 0 ? (
+            <div className="btn-row">
+              <button type="button" className="btn small" disabled={busy} onClick={() => void hideAll()}>{t('vacancies.removed.hideAll', { count: certain.length })}</button>
+            </div>
+          ) : null}
         </section>
       ) : null}
       {error ? <ErrorBanner error={error} /> : null}

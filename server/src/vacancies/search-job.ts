@@ -1,3 +1,4 @@
+import { backOnline } from './offline.js';
 import crypto from 'node:crypto';
 import type { ErrorCode, FilterReason, Language, Profile, SearchState, SearchWarning, TitleRun, Vacancy, WishesData } from '@bp/shared';
 import { CorruptJsonError, readJson, writeJsonAtomic } from '../data/atomic.js';
@@ -70,12 +71,6 @@ function removedByBoard(v: Vacancy): void {
   else if (v.status === 'favorite') { v.offline = true; v.offlineHow = 'board'; }
 }
 
-/** The offer is online again: every removal mark goes, "Keep" included (0.17.0). */
-function backOnline(v: Vacancy): void {
-  delete v.offline;
-  delete v.offlineHow;
-  delete v.offlineKept;
-}
 
 /** Pasted-link favourites checked per search (0.17.0): each check opens the page in the browser. */
 export const MAX_PAGE_CHECKS = 10;
@@ -114,6 +109,11 @@ export interface SearchJobDeps {
   online?: (v: Vacancy, signal: AbortSignal) => Promise<'online' | 'gone' | 'unknown'>;
   /** The person sent or submitted an application for this vacancy: its page is not checked (0.17.0). */
   applied?: (vacancyId: string) => boolean;
+  /**
+   * Is the background browser free (no company research running or waiting)? A page check waits for the same browser
+   * lane, and would hold the search for minutes for nothing (0.17.0 final review I2). Absent = always free.
+   */
+  browserFree?: () => boolean;
 }
 
 /** AI errors that end the whole scoring phase instead of failing one batch. */
@@ -131,13 +131,13 @@ export class SearchJob {
   private readonly newId: () => string;
   private readonly now: () => Date;
   private readonly pauseMs: number;
-  private pageChecks: Pick<SearchJobDeps, 'online' | 'applied'>;
+  private pageChecks: Pick<SearchJobDeps, 'online' | 'applied' | 'browserFree'>;
 
   constructor(private readonly d: SearchJobDeps) {
     this.newId = d.newId ?? (() => crypto.randomUUID());
     this.now = d.now ?? (() => new Date());
     this.pauseMs = d.pauseMs ?? 300;
-    this.pageChecks = { online: d.online, applied: d.applied };
+    this.pageChecks = { online: d.online, applied: d.applied, browserFree: d.browserFree };
   }
 
   init(): void {
@@ -323,23 +323,29 @@ export class SearchJob {
     const applied = this.pageChecks.applied;
     const due = this.d.store.list()
       .filter((v) => v.status === 'favorite' && v.source === 'manual' && v.url !== '' && v.initiative !== true && !applied?.(v.id))
+      // In turn (final review I4): never checked first, then the longest unchecked.
+      .sort((a, b) => (a.pageCheckedAt ?? '').localeCompare(b.pageCheckedAt ?? ''))
       .slice(0, MAX_PAGE_CHECKS);
     for (const [i, v] of due.entries()) {
+      // Checked before each page: the browser lane may have been taken meanwhile; the rest waits for the next search.
+      if (this.pageChecks.browserFree?.() === false) break;
       if (i > 0 && this.pauseMs > 0) await pause(this.pauseMs, signal);
       let result: 'online' | 'gone' | 'unknown';
       try {
         result = await online(v, signal);
       } catch (err) {
         if (isCancel(err, signal)) throw err;
-        continue;
+        result = 'unknown';
       }
+      const checkedAt = new Date().toISOString();
+      this.d.store.updateMany([v.id], (x) => { x.pageCheckedAt = checkedAt; });
       if (result === 'gone') this.d.store.updateMany([v.id], (x) => { x.offline = true; x.offlineHow = 'page'; });
       else if (result === 'online' && v.offline) this.d.store.updateMany([v.id], backOnline);
     }
   }
 
   /** The page check and the "applied" test for pasted-link favourites, given once the app's page reader exists. */
-  usePageChecks(checks: Pick<SearchJobDeps, 'online' | 'applied'>): void {
+  usePageChecks(checks: Pick<SearchJobDeps, 'online' | 'applied' | 'browserFree'>): void {
     this.pageChecks = { ...checks };
   }
 

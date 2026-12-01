@@ -10,8 +10,10 @@ import { VacancyCard } from './VacancyCard';
 const NO_SUBMITTED: SubmittedMap = new Map();
 
 /** `submitted`: vacancies the person applied to (from the applications list), shown in their own tab. */
-export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, renderExtra, submitted = NO_SUBMITTED, selectFor }: {
+export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, renderExtra, submitted = NO_SUBMITTED, selectFor, warnRemoved = false }: {
   tab: Tab; onTab: (t: Tab) => void; focusId?: string | null; toastMs?: number; renderExtra?: (v: Vacancy) => ReactNode; submitted?: SubmittedMap;
+  /** The applications list is loaded (0.17.0, final review I3): only then are removed favourites offered for hiding. */
+  warnRemoved?: boolean;
   /** The batch checkbox of a card (0.16.0); null = not tickable. */
   selectFor?: (v: Vacancy) => { checked: boolean; onChange: (checked: boolean) => void } | null;
 }) {
@@ -40,7 +42,7 @@ export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, render
     // A favourite hidden from its "removed from the job site" line (0.17.0) comes back as a favourite.
     if (toast.status === 'favorite') put((await api.setVacancyStatus(id, 'favorite')).vacancy);
   };
-  const cardOf = (v: Vacancy) => <VacancyCard key={v.id} vacancy={v} highlighted={v.id === focusId} onHidden={onHidden} submitted={submitted.get(v.id) ?? null} extra={renderExtra?.(v)} select={selectFor?.(v) ?? null} />;
+  const cardOf = (v: Vacancy) => <VacancyCard key={v.id} vacancy={v} highlighted={v.id === focusId} onHidden={onHidden} submitted={submitted.get(v.id) ?? null} warnRemoved={warnRemoved} extra={renderExtra?.(v)} select={selectFor?.(v) ?? null} />;
 
   return (
     <div className="vacancy-list">
@@ -51,7 +53,7 @@ export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, render
           </button>
         ))}
       </div>
-      {tab === 'favorite' ? (
+      {tab === 'favorite' && warnRemoved ? (
         <RemovedBlock vacancies={vacancies} submitted={submitted} toastMs={toastMs}
           onShow={(id) => document.getElementById(`vacancy-${id}`)?.scrollIntoView?.({ block: 'center' })} />
       ) : null}

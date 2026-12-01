@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   companySlugs, firstWordSlug, guessSlugs, isApplyService, isBoard, isIgnored, nameOnPage, nextPages, pageKind, siteOf, websiteCandidates,
+  hostIsGuess,
 } from '../src/research/links.js';
 
 const link = (text: string, href: string) => ({ text, href });
@@ -240,5 +241,13 @@ describe('research links: first-word guesses (0.17.0)', () => {
     expect(urls).toContain('https://www.secunet.de');
     expect(urls).toContain('https://www.secunet.com');
     expect(c.filter((x) => x.viaFirstWord).every((x) => x.nameCheck)).toBe(true);
+  });
+});
+
+describe('final review C1: a pasted page on a first-word host is no guess of the company', () => {
+  it('hostIsGuess does not take the first word alone', () => {
+    expect(hostIsGuess('https://www.robotron.de/jobs/1', 'Robotron Schwerin GmbH')).toBe(false);
+    expect(hostIsGuess('https://www.sap.com/jobs/1', 'SAP SE')).toBe(true);
+    expect(hostIsGuess('https://www.robotron-schwerin.de/jobs/1', 'Robotron Schwerin GmbH')).toBe(true);
   });
 });

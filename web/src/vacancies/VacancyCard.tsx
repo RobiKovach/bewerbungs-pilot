@@ -16,7 +16,7 @@ const date = (iso: string) => { const [y, m, d] = iso.slice(0, 10).split('-'); r
 
 /** `submitted`: the person applied to this vacancy (it sits in the "Submitted" tab): a badge and "Hide" instead of the New/Favourite buttons. */
 /** `select` (0.16.0): the checkbox for preparing offers as a batch; null = this card cannot be ticked. */
-export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, submitted = null, select = null }: { vacancy: Vacancy; highlighted?: boolean; onHidden: (v: Vacancy) => void; extra?: ReactNode; submitted?: (SubmittedInfo & { nachweisAt?: string | null }) | null; select?: { checked: boolean; onChange: (checked: boolean) => void } | null }) {
+export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, submitted = null, select = null, warnRemoved = false }: { vacancy: Vacancy; highlighted?: boolean; onHidden: (v: Vacancy) => void; extra?: ReactNode; warnRemoved?: boolean; submitted?: (SubmittedInfo & { nachweisAt?: string | null }) | null; select?: { checked: boolean; onChange: (checked: boolean) => void } | null }) {
   const { t, i18n } = useTranslation();
   const { put } = useVacancies();
   const [error, setError] = useState<unknown>(null);
@@ -49,7 +49,8 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
   const score = () => void scoring.run(async (signal) => put((await api.scoreVacancy(v.id, signal)).vacancy));
 
   // 0.17.0: a favourite removed from the job site, not kept and not applied to, gets a yellow line with Hide / Keep.
-  const removedLine = v.status === 'favorite' && v.offline === true && v.offlineKept !== true && !submitted;
+  // Only once it is known that no application was sent for it (final review I3).
+  const removedLine = warnRemoved && v.status === 'favorite' && v.offline === true && v.offlineKept !== true && !submitted;
 
   const facts = [
     v.locations.join(', '),

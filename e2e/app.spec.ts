@@ -674,12 +674,14 @@ test('0.16.0: short welcome steps, then three offers prepared as a batch and rev
     await p.getByRole('button', { name: 'Done' }).click();
     await expect(p.getByRole('heading', { name: 'Job offers', level: 1 })).toBeVisible();
 
-    // 0.17.0: the removed favourite shows the yellow block; "Hide all" hides it.
+    // 0.17.0: the removed favourite shows the yellow block. Our own page check is only a guess: no "Hide all" for it,
+    // the card's line hides it after the person looked.
     await p.getByRole('tab', { name: /^Favourites/ }).click();
     const block = p.getByRole('region', { name: 'Favourites removed from the job site: 1' });
     await expect(block).toBeVisible();
     await expect(block.getByText('(probably)')).toBeVisible();
-    await block.getByRole('button', { name: 'Hide all (1)' }).click();
+    await expect(block.getByRole('button', { name: /^Hide all/ })).toHaveCount(0);
+    await p.locator('.removed-line').getByRole('button', { name: 'Hide', exact: true }).click();
     await expect(p.getByRole('region', { name: /removed from the job site/ })).toHaveCount(0);
     const hidden = await p.evaluate(async () => ((await (await fetch('/api/vacancies')).json()) as { vacancies: { offline?: boolean; status: string }[] }).vacancies.filter((v) => v.offline).map((v) => v.status));
     expect(hidden).toEqual(['hidden']);

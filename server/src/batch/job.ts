@@ -1,3 +1,4 @@
+import { backOnline } from '../vacancies/offline.js';
 import crypto from 'node:crypto';
 import type { ApplicationStatus, Batch, BatchItem, BatchItemState, BatchView, ErrorCode, Profile, Vacancy } from '@bp/shared';
 import type { ApplicationJob } from '../applications/job.js';
@@ -203,6 +204,8 @@ export class BatchJob {
           this.setItem(id, { state: 'offline' });
           return;
         }
+        // Its own check found it online: an earlier "removed" mark was wrong or is out of date (final review I1).
+        if (online === 'online') this.d.vacancies.update(id, backOnline);
       }
       if (this.backToWaitingIfStopped(id)) return;
       this.d.vacancies.update(id, (x) => { x.status = 'favorite'; });

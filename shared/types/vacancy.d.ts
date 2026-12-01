@@ -81,6 +81,8 @@ export interface Vacancy {
   offlineHow?: 'board' | 'page';
   /** The person pressed "Keep": no warning for this removed favourite (0.17.0). Cleared when the offer is back online. */
   offlineKept?: true;
+  /** When our page check last looked at this pasted-link favourite (0.17.0): the longest unchecked go first. */
+  pageCheckedAt?: string;
   contact: VacancyContact | null;
   /** The full text is in texts/<id>.txt. */
   hasText: boolean;

@@ -39,12 +39,15 @@ function VacanciesContent({ pollMs, toastMs }: { pollMs?: number; toastMs?: numb
   }, []);
   const [packages, setPackages] = useState<Map<string, { id: string; editable: boolean }>>(new Map());
   const [submitted, setSubmitted] = useState<ReadonlyMap<string, SubmittedPackage>>(new Map());
+  // Removed favourites are offered for hiding only once it is known which were applied to (final review I3).
+  const [submittedLoaded, setSubmittedLoaded] = useState(false);
   useEffect(() => {
     let alive = true;
     api.listApplications().then((l) => {
       if (!alive) return;
       setPackages(packageLinks(l.applications));
       setSubmitted(submittedByVacancy(l.applications));
+      setSubmittedLoaded(true);
     }, () => undefined);
     return () => { alive = false; };
   }, []);
@@ -109,7 +112,7 @@ function VacanciesContent({ pollMs, toastMs }: { pollMs?: number; toastMs?: numb
       ) : null}
       {readiness && !readiness.ready && vacancies.some((v) => tabOf(v, submitted) === 'favorite' && !packages.get(v.id)?.editable) ? <div className="card readiness"><MissingList readiness={readiness} id={READINESS_NOTE_ID} /></div> : null}
       {vacancies.length === 0 ? <p className="muted">{t('vacancies.empty')}</p> : (
-        <VacancyList tab={tab} onTab={setTab} focusId={focusId} toastMs={toastMs} submitted={submitted} selectFor={selectFor}
+        <VacancyList tab={tab} onTab={setTab} focusId={focusId} toastMs={toastMs} submitted={submitted} warnRemoved={submittedLoaded} selectFor={selectFor}
           renderExtra={(v) => (
             <>
               {/* In "Submitted" every card opens the package the badge is about, whatever the vacancy's stored status. */}

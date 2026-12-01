@@ -331,6 +331,30 @@ describe('pasted-link favourites (0.17.0)', () => {
     expect(asked).toHaveLength(10);
     expect(asked.some((id) => ['init', 'nourl', 'applied', 'new'].includes(id))).toBe(false);
   });
+  it('final review I2: no page check while the browser is busy with company research; stops when it gets busy', async () => {
+    const asked: string[] = [];
+    let free = false;
+    const { job, store } = setup({ online: async (v) => { asked.push(v.id); free = false; return 'online'; } });
+    job.usePageChecks({ online: async (v) => { asked.push(v.id); free = false; return 'online'; }, browserFree: () => free });
+    store.add(manual('a'), null);
+    store.add(manual('b'), null);
+    await run(job);
+    expect(asked).toEqual([]);
+    free = true;
+    await run(job);
+    expect(asked).toEqual(['a']);
+  });
+  it('final review I4: more than MAX_PAGE_CHECKS pasted favourites are checked in turn, the longest unchecked first', async () => {
+    const asked: string[] = [];
+    const { job, store } = setup({ online: async (v) => { asked.push(v.id); return 'online'; } });
+    for (let i = 0; i < 12; i++) store.add(manual(`p${i}`), null);
+    await run(job);
+    expect(asked).toHaveLength(10);
+    asked.length = 0;
+    await run(job);
+    expect(asked.slice(0, 2).sort()).toEqual(['p10', 'p11']);
+    expect(store.get('p0')!.pageCheckedAt).toEqual(expect.any(String));
+  });
   it('a failing check changes nothing and is no warning', async () => {
     const { job, store } = setup({ online: async () => { throw new Error('browser gone'); } });
     store.add(manual('x'), null);

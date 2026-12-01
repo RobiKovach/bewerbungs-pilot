@@ -269,6 +269,19 @@ describe('research collect: first-word site (0.17.0)', () => {
     expect(out.contact.email).toBe('');
     expect(out.pages).toEqual([]);
   });
+  it('final review C1: a first-word home page naming the whole company does not confirm it while its Impressum names another', async () => {
+    const out = await run({
+      'https://www.robotron.de': page('https://www.robotron.de/', 'Robotron Gruppe\nRobotron Datenbank-Software GmbH\nRobotron Schwerin GmbH', [['Impressum', 'https://www.robotron.de/impressum']]),
+      'https://www.robotron.de/impressum': page('https://www.robotron.de/impressum',
+        'Impressum\nRobotron Datenbank-Software GmbH\n01189 Dresden\nE-Mail: info@robotron.de', [['E-Mail', 'mailto:info@robotron.de']]),
+    }, 'Robotron Schwerin GmbH');
+    expect(out.website).toBe('');
+    expect(out.contact.email).toBe('');
+  });
+  it('final review C1: a first-word home page without any Impressum link may confirm it by the whole name', async () => {
+    const out = await run({ 'https://www.secunet.com': page('https://www.secunet.com/', 'secunet Security Networks AG – IT-Sicherheit') }, 'secunet Security Networks AG');
+    expect(out.website).toBe('https://www.secunet.com');
+  });
   it('a first-word home page with only the first word and no Impressum link is not enough', async () => {
     const out = await run({ 'https://www.robotron.de': page('https://www.robotron.de/', 'Robotron – Willkommen') }, 'Robotron Datenbank-Software GmbH');
     expect(out.website).toBe('');

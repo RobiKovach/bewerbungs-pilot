@@ -442,6 +442,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.searchJob.usePageChecks({
     online: (v, signal) => checkOnline(v, { source: deps.vacancySource, reader: pageReader, logger: deps.logger }, signal),
     applied: (vacancyId) => deps.applicationStore.all().some((p) => p.vacancyId === vacancyId && submittedOf(p) !== null),
+    browserFree: () => !research.busy(),
   });
   const batchStore = new BatchStore(deps.backup.paths.batchFile, deps.logger);
   const batch = new BatchJob({

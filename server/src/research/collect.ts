@@ -165,11 +165,15 @@ export async function collect(input: CollectInput, mode: CollectMode, deps: Coll
         if (home && !ownSiteHost(home.url)) { pages.splice(pages.indexOf(home), 1); continue; }
         // The site is where the home page landed: a guess may redirect (www.isax.de → www.isax.com, Ruling R46).
         const landed = home ? new URL(home.url).origin : c.url;
-        if (!c.nameCheck || (home && nameOnPage(input.company, home.text))) { website = landed; break; }
+        // A first-word guess is never confirmed by a home page that merely names the company (a group or portal page
+        // lists many firms): its own Impressum must (0.17.0 final review C1).
+        if (!c.nameCheck || (home && c.viaFirstWord !== true && nameOnPage(input.company, home.text))) { website = landed; break; }
         // A one-word name ("iSAX") on a home page without legal form, or a guess from the first word of the name
         // (secunet.com for "secunet Security Networks AG", 0.17.0): the site's own Impressum may confirm it (R43).
         const imprint = home && (c.viaFirstWord === true || oneWordNameShown(input.company, home.text))
           ? nextPages(landed, home.links, opened).find((n) => n.kind === 'impressum') : undefined;
+        // Without any Impressum link on a first-word home page, the whole name on that page is the only evidence (spec B.1).
+        if (c.viaFirstWord === true && home && !imprint && nameOnPage(input.company, home.text)) { website = landed; break; }
         const imp = imprint ? await open(imprint.url, 'impressum') : null;
         if (home && imp && nameOnPage(input.company, imp.text)) { website = landed; break; }
         // A rejected guess is neither a source nor a contact page.
