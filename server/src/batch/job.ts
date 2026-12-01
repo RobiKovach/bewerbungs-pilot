@@ -199,7 +199,7 @@ export class BatchJob {
         if (this.skippedIfHidden(id)) return;
         if (online === 'gone') {
           // The person chose it: it stays a favourite with the "removed from the board" mark, so "Create anyway" works.
-          this.d.vacancies.update(id, (x) => { x.status = 'favorite'; x.offline = true; });
+          this.d.vacancies.update(id, (x) => { x.status = 'favorite'; x.offline = true; x.offlineHow = x.source === 'manual' ? 'page' : 'board'; });
           this.setItem(id, { state: 'offline' });
           return;
         }

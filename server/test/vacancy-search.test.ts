@@ -6,14 +6,14 @@ import type { Profile, SearchState } from '@bp/shared';
 import { AppError } from '../src/errors.js';
 import { LlmQueue } from '../src/llm/queue.js';
 import { nullLogger } from '../src/log.js';
-import { MAX_NEW_PER_SEARCH, MAX_QUERIES, planQueries, SearchJob, takeFairly, nextTitleRuns } from '../src/vacancies/search-job.js';
+import { MAX_NEW_PER_SEARCH, MAX_PAGE_CHECKS, MAX_QUERIES, planQueries, SearchJob, type SearchJobDeps, takeFairly, nextTitleRuns } from '../src/vacancies/search-job.js';
 import type { SearchQuery } from '../src/vacancies/sources/types.js';
 import { VacancyStore } from '../src/vacancies/store.js';
 import { fakeSource, hit, profileWithWishes, scoringClaude, vacancy, type FakeSource } from './helpers/vacancies.js';
 
 const WISHES = { jobTitles: ['Webentwickler'], locations: ['Dresden'], radiusKm: 30, employmentTypes: ['fulltime' as const] };
 
-function setup(opts: { source?: FakeSource; provider?: ReturnType<typeof scoringClaude>; profile?: Profile } = {}) {
+function setup(opts: { source?: FakeSource; provider?: ReturnType<typeof scoringClaude>; profile?: Profile; online?: SearchJobDeps['online']; applied?: (id: string) => boolean } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bp search Дані-'));
   const store = new VacancyStore({ file: path.join(dir, 'vacancies.json'), textsDir: path.join(dir, 'texts') });
   store.load();
@@ -25,7 +25,7 @@ function setup(opts: { source?: FakeSource; provider?: ReturnType<typeof scoring
   let ids = 0;
   const job = new SearchJob({
     store, source, queue, logger: nullLogger, profile: () => profile, language: () => 'de', publishedWithinDays: () => 14,
-    stateFile, pauseMs: 0, newId: () => `id${++ids}`,
+    stateFile, pauseMs: 0, newId: () => `id${++ids}`, online: opts.online, applied: opts.applied,
   });
   job.init();
   return { dir, store, source, provider, queue, job, stateFile, setProfile: (p: Profile) => { profile = p; } };
@@ -107,10 +107,13 @@ describe('SearchJob', () => {
     expect(s).toMatchObject({ found: 1, filteredOut: { seen: 1 }, afterFilter: 0, toScore: 0 });
     expect(src.onlineCalls).toEqual(['R-FAV', 'R-OLD']);
     expect(store.get('old')!.status).toBe('stale');
-    expect(store.get('fav')!).toMatchObject({ status: 'favorite', offline: true });
+    expect(store.get('fav')!).toMatchObject({ status: 'favorite', offline: true, offlineHow: 'board' });
+    store.update('fav', (x) => { x.offlineKept = true; });
     online = true;
     await run(job);
     expect(store.get('fav')!.offline).toBeUndefined();
+    expect(store.get('fav')!.offlineHow).toBeUndefined();
+    expect(store.get('fav')!.offlineKept).toBeUndefined();
     expect(store.list().find((v) => v.sourceId === 'R-1')!.status).toBe('new');
   });
 
@@ -298,5 +301,41 @@ describe('titles that bring nothing new (0.14.0)', () => {
     expect(s.map((r) => [r.title, r.runs])).toEqual([['A', 2], ['B', 1]]);
     expect(runs(s, ['A', 'B'], new Set(['B']), new Set(), '2026-11-03')).toEqual([['A', 2], ['B', 2]]);
     expect(runs(s, ['B', 'C'], new Set(['B', 'C']), new Set(['B']), '2026-11-03')).toEqual([['B', 0], ['C', 1]]);
+  });
+});
+
+describe('pasted-link favourites (0.17.0)', () => {
+  const manual = (id: string, over = {}) => vacancy({ id, source: 'manual', sourceId: null, addedManually: true, url: `https://www.firma-${id}.de/jobs/1`, status: 'favorite', ...over });
+  it('gone → offline page, online → cleared, unknown → unchanged', async () => {
+    const answers: Record<string, 'online' | 'gone' | 'unknown'> = { g: 'gone', o: 'online', u: 'unknown' };
+    const { job, store } = setup({ online: async (v) => answers[v.id] ?? 'online' });
+    store.add(manual('g'), null);
+    store.add({ ...manual('o'), offline: true, offlineHow: 'page', offlineKept: true }, null);
+    store.add({ ...manual('u'), offline: true, offlineHow: 'page' }, null);
+    await run(job);
+    expect(store.get('g')).toMatchObject({ offline: true, offlineHow: 'page', status: 'favorite' });
+    expect(store.get('o')!.offline).toBeUndefined();
+    expect(store.get('o')!.offlineKept).toBeUndefined();
+    expect(store.get('u')).toMatchObject({ offline: true, offlineHow: 'page' });
+  });
+  it('skips initiative, no-url, applied and non-favourite manual offers; at most MAX_PAGE_CHECKS per run', async () => {
+    const asked: string[] = [];
+    const { job, store } = setup({ online: async (v) => { asked.push(v.id); return 'online'; }, applied: (id) => id === 'applied' });
+    store.add(manual('init', { initiative: true }), null);
+    store.add(manual('nourl', { url: '' }), null);
+    store.add(manual('applied'), null);
+    store.add(manual('new', { status: 'new' }), null);
+    for (let i = 0; i < 12; i++) store.add(manual(`m${i}`), null);
+    await run(job);
+    expect(MAX_PAGE_CHECKS).toBe(10);
+    expect(asked).toHaveLength(10);
+    expect(asked.some((id) => ['init', 'nourl', 'applied', 'new'].includes(id))).toBe(false);
+  });
+  it('a failing check changes nothing and is no warning', async () => {
+    const { job, store } = setup({ online: async () => { throw new Error('browser gone'); } });
+    store.add(manual('x'), null);
+    const s = await run(job);
+    expect(store.get('x')!.offline).toBeUndefined();
+    expect(s.warnings ?? []).not.toContain('staleCheckFailed');
   });
 });

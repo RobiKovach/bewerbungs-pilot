@@ -77,6 +77,10 @@ export interface Vacancy {
   partnerUrl?: string;
   /** A favourite the job board has removed meanwhile (0.13.4); absent = not known to be removed. */
   offline?: boolean;
+  /** How it is known (0.17.0): `board` — the job board or company feed says so; `page` — our own check of a pasted link (a guess). Absent = board. */
+  offlineHow?: 'board' | 'page';
+  /** The person pressed "Keep": no warning for this removed favourite (0.17.0). Cleared when the offer is back online. */
+  offlineKept?: true;
   contact: VacancyContact | null;
   /** The full text is in texts/<id>.txt. */
   hasText: boolean;

@@ -67,8 +67,18 @@ const COMPANIES = '\ncompanies';
 
 function removedByBoard(v: Vacancy): void {
   if (v.status === 'new') v.status = 'stale';
-  else if (v.status === 'favorite') v.offline = true;
+  else if (v.status === 'favorite') { v.offline = true; v.offlineHow = 'board'; }
 }
+
+/** The offer is online again: every removal mark goes, "Keep" included (0.17.0). */
+function backOnline(v: Vacancy): void {
+  delete v.offline;
+  delete v.offlineHow;
+  delete v.offlineKept;
+}
+
+/** Pasted-link favourites checked per search (0.17.0): each check opens the page in the browser. */
+export const MAX_PAGE_CHECKS = 10;
 
 export function idleState(): SearchState {
   return {
@@ -100,6 +110,10 @@ export interface SearchJobDeps {
   newId?: () => string; now?: () => Date;
   /** Pause between two details requests (ms). Default 300; tests pass 0. */
   pauseMs?: number;
+  /** Is a pasted-link offer still online (0.17.0, the batch's page check)? Absent = such offers are not checked. */
+  online?: (v: Vacancy, signal: AbortSignal) => Promise<'online' | 'gone' | 'unknown'>;
+  /** The person sent or submitted an application for this vacancy: its page is not checked (0.17.0). */
+  applied?: (vacancyId: string) => boolean;
 }
 
 /** AI errors that end the whole scoring phase instead of failing one batch. */
@@ -117,11 +131,13 @@ export class SearchJob {
   private readonly newId: () => string;
   private readonly now: () => Date;
   private readonly pauseMs: number;
+  private pageChecks: Pick<SearchJobDeps, 'online' | 'applied'>;
 
   constructor(private readonly d: SearchJobDeps) {
     this.newId = d.newId ?? (() => crypto.randomUUID());
     this.now = d.now ?? (() => new Date());
     this.pauseMs = d.pauseMs ?? 300;
+    this.pageChecks = { online: d.online, applied: d.applied };
   }
 
   init(): void {
@@ -265,7 +281,7 @@ export class SearchJob {
     // 5. Removed offers
     this.set({ phase: 'staleCheck' });
     const back = this.d.store.list().filter((v) => v.offline && v.sourceId && (hits.has(v.sourceId) || onBoard.has(v.sourceId))).map((v) => v.id);
-    this.d.store.updateMany(back, (x) => { delete x.offline; });
+    this.d.store.updateMany(back, backOnline);
     const gone = this.d.store.list()
       .filter((v) => v.source === 'company' && v.sourceId && !onBoard.has(v.sourceId) && feeds.readKeys.some((k) => v.sourceId?.startsWith(k))).map((v) => v.id);
     this.d.store.updateMany(gone, removedByBoard);
@@ -282,18 +298,49 @@ export class SearchJob {
         // A favourite stays where the person put it, only marked; a new offer moves to "removed".
         if (!online) {
           this.d.store.updateMany([v.id], removedByBoard);
-        } else if (v.offline) this.d.store.updateMany([v.id], (x) => { delete x.offline; });
+        } else if (v.offline) this.d.store.updateMany([v.id], backOnline);
       } catch (err) {
         if (isCancel(err, signal)) throw err;
         warnings.add('staleCheckFailed');
       }
     }
+    await this.checkPastedLinks(signal);
 
     const searched = new Set(titles.filter((t) => !failedTitles.has(t)));
     const withNew = new Set(passed.map((h) => titleOf.get(h.sourceId) ?? ''));
     const titleRuns = nextTitleRuns(this.current.titleRuns ?? [], cleanTitles(wishes), searched, withNew, this.stamp().slice(0, 10));
     this.set({ state: 'done', phase: null, warnings: [...warnings], finishedAt: this.stamp(), titleRuns });
     this.d.logger.info('search_finished', { found: hits.size, toScore, scored });
+  }
+
+  /**
+   * Pasted-link favourites (0.17.0): the batch's page check, at most MAX_PAGE_CHECKS, oldest check first. A guess, so
+   * `gone` only marks (offlineHow 'page') and never hides; `unknown` and a failing check change nothing, quietly.
+   */
+  private async checkPastedLinks(signal: AbortSignal): Promise<void> {
+    const online = this.pageChecks.online;
+    if (!online) return;
+    const applied = this.pageChecks.applied;
+    const due = this.d.store.list()
+      .filter((v) => v.status === 'favorite' && v.source === 'manual' && v.url !== '' && v.initiative !== true && !applied?.(v.id))
+      .slice(0, MAX_PAGE_CHECKS);
+    for (const [i, v] of due.entries()) {
+      if (i > 0 && this.pauseMs > 0) await pause(this.pauseMs, signal);
+      let result: 'online' | 'gone' | 'unknown';
+      try {
+        result = await online(v, signal);
+      } catch (err) {
+        if (isCancel(err, signal)) throw err;
+        continue;
+      }
+      if (result === 'gone') this.d.store.updateMany([v.id], (x) => { x.offline = true; x.offlineHow = 'page'; });
+      else if (result === 'online' && v.offline) this.d.store.updateMany([v.id], backOnline);
+    }
+  }
+
+  /** The page check and the "applied" test for pasted-link favourites, given once the app's page reader exists. */
+  usePageChecks(checks: Pick<SearchJobDeps, 'online' | 'applied'>): void {
+    this.pageChecks = { ...checks };
   }
 
   private async scoreBatch(batch: Vacancy[], profile: Profile, signal: AbortSignal): Promise<void> {

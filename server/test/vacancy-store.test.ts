@@ -292,7 +292,7 @@ describe('0.13.0: vacancies file v4 → v5 (company research, contactAuto)', () 
     const store = new VacancyStore(paths, (e) => events.push(e));
     store.load();
     expect(events).toEqual([]);
-    expect(VACANCIES_SCHEMA_VERSION).toBe(6);
+    expect(VACANCIES_SCHEMA_VERSION).toBe(7);
     expect(store.list()).toEqual(cards);
   });
 
@@ -314,6 +314,17 @@ describe('0.13.0: vacancies file v4 → v5 (company research, contactAuto)', () 
       const events: string[] = [];
       expect(new VacancyStore(paths, (e) => events.push(e)).load()).toEqual([]);
       expect(events).toEqual(['vacancies_invalid']);
+    }
+  });
+
+  it('v6 loads unchanged as 7; offlineHow and offlineKept are checked', () => {
+    const { paths } = setup();
+    const ok = [{ ...vacancy({ id: 'a', status: 'favorite' }), offline: true, offlineHow: 'page', offlineKept: true }, vacancy({ id: 'b' })];
+    fs.writeFileSync(paths.file, JSON.stringify({ schemaVersion: 6, vacancies: ok }));
+    expect(new VacancyStore(paths).load()).toEqual(ok);
+    for (const card of [{ ...vacancy({ id: 'x' }), offlineHow: 'x' }, { ...vacancy({ id: 'x' }), offlineKept: false }]) {
+      fs.writeFileSync(paths.file, JSON.stringify({ schemaVersion: 7, vacancies: [card] }));
+      expect(new VacancyStore(paths).load()).toEqual([]);
     }
   });
 });

@@ -4,7 +4,7 @@ import type { Migration } from '../data/migrate.js';
 import { PROVIDER_IDS, SUPPORTED_LANGUAGES } from '../data/settings.js';
 import { isAaHost, jobdetailUrl } from './aa-links.js';
 
-export const VACANCIES_SCHEMA_VERSION = 6;
+export const VACANCIES_SCHEMA_VERSION = 7;
 
 /** migrations[n] turns vacancies.json version n into n + 1 (applied on read; written back on the next save). */
 export const VACANCY_MIGRATIONS: Readonly<Record<number, Migration>> = {
@@ -56,6 +56,8 @@ export const VACANCY_MIGRATIONS: Readonly<Record<number, Migration>> = {
   4: (doc) => doc,
   // 6 (0.14.0): offers from a company's own job board; nothing to change, but older apps cannot read them.
   5: (doc) => doc,
+  // 7 (0.17.0): offlineHow / offlineKept on removed favourites; nothing to change.
+  6: (doc) => doc,
 };
 
 /** Contact fields added in 0.9.1; old contacts get them empty (shared with the package migration). */
@@ -155,6 +157,9 @@ const VACANCY = obj({
   contactAuto: CONTACT_AUTO,
   // 0.13.4: a favourite the job board has removed; absent = online as far as we know.
   offline: { type: 'boolean' },
+  // 0.17.0: how the removal is known, and "Keep" pressed.
+  offlineHow: { enum: ['board', 'page'] },
+  offlineKept: { const: true },
 });
 
 const FILE = obj({ schemaVersion: { const: VACANCIES_SCHEMA_VERSION }, vacancies: { type: 'array', items: VACANCY } });

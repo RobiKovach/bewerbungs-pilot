@@ -41,6 +41,7 @@ import type { VacancyStore } from './vacancies/store.js';
 import { registerBackupRoutes, type BackupRouteDeps } from './backup/routes.js';
 import { profileHasData, registerTransferRoutes, removeTransferLeftovers } from './backup/transfer-routes.js';
 import { checkOnline } from './batch/online.js';
+import { submittedOf } from './applications/views.js';
 import { BatchJob } from './batch/job.js';
 import { registerBatchRoutes } from './batch/routes.js';
 import { BatchStore } from './batch/store.js';
@@ -425,6 +426,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerResearchRoutes(app, { store: deps.vacancyStore, job: research, activity: deps.activity });
 
   // The batch (0.16.0): batch.json beside the data folders, so no backup or transfer file carries it.
+  // Pasted-link favourites are checked after each search (0.17.0), with the same page check as the batch.
+  deps.searchJob.usePageChecks({
+    online: (v, signal) => checkOnline(v, { source: deps.vacancySource, reader: pageReader, logger: deps.logger }, signal),
+    applied: (vacancyId) => deps.applicationStore.all().some((p) => p.vacancyId === vacancyId && submittedOf(p) !== null),
+  });
   const batchStore = new BatchStore(deps.backup.paths.batchFile, deps.logger);
   const batch = new BatchJob({
     store: batchStore, vacancies: deps.vacancyStore, applications: deps.applicationStore, packages: deps.applicationJob, research,
