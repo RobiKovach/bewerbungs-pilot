@@ -229,7 +229,14 @@ label.btn { cursor: pointer; }
 /* The preview gets room for the A4 page at full size (frame 814 px + border); the fields take what is left. */
 .letter-tab { display: grid; grid-template-columns: minmax(18rem, 1fr) minmax(0, 836px); gap: 1rem; align-items: start; }
 @media (max-width: 1150px) { .letter-tab { grid-template-columns: 1fr; } }
-.preview-col { min-width: 0; }
+/* Never wider than the page itself (frame 814 px + border): a wider box left white space beside the page with the
+   frame's scrollbar in the middle of it. */
+.preview-col { min-width: 0; max-width: 816px; }
+/* Review queue: the page on the left at its own width, what to check and the buttons beside it (in view without scrolling). */
+.review-layout { display: grid; grid-template-columns: minmax(0, 816px) minmax(16rem, 1fr); gap: 1.5rem; align-items: start; }
+.review-side { position: sticky; top: 4.5rem; }
+.review-side > p:first-child { margin-top: 0; }
+@media (max-width: 1150px) { .review-layout { grid-template-columns: 1fr; } .review-side { position: static; } .review-doc .preview-col { margin-inline: auto; } }
 .preview-tools { display: flex; justify-content: flex-end; margin-bottom: 0.4rem; }
 /* The page itself stays white (it is paper); only its frame follows the theme. */
 .preview-wrap { width: 100%; height: 80vh; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: #fff; }

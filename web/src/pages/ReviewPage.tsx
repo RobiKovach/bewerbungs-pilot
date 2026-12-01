@@ -167,6 +167,16 @@ function Current({ item, index, total, onBatch, onRefresh }: {
     <div className="review-current">
       <div inert={step === 'send' || step === 'contact'}>
         <h2>{t('review.header', { index, total, company: a.vacancy.company, title: a.vacancy.title })}</h2>
+        <div className="review-layout">
+        <div className="review-doc">
+        <div role="tablist" className="tabs">
+          {(['letter', 'cv'] as const).map((x) => (
+            <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? 'tab active' : 'tab'} onClick={() => setTab(x)}>{t(`applications.tabs.${x}`)}</button>
+          ))}
+        </div>
+        <PreviewFrame id={id} kind={tab} version={a.updatedAt} title={t(tab === 'letter' ? 'applications.letter.preview' : 'applications.cv.preview')} />
+        </div>
+        <div className="review-side">
         <p>{email ? t('review.to', { email }) : <span className="muted">{t('review.noEmail')}</span>}</p>
         <AutoAddressWarning auto={autoRecipient} to={email} />
         {!email && AA_OFFER.test(a.vacancy.url) ? (
@@ -175,12 +185,6 @@ function Current({ item, index, total, onBatch, onRefresh }: {
           </p>
         ) : null}
         {item.note === 'englishBelowB2' ? <p className="notice">{t('review.englishBelowB2')} <a href={editHref}>{t('review.edit')}</a></p> : null}
-        <div role="tablist" className="tabs">
-          {(['letter', 'cv'] as const).map((x) => (
-            <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? 'tab active' : 'tab'} onClick={() => setTab(x)}>{t(`applications.tabs.${x}`)}</button>
-          ))}
-        </div>
-        <PreviewFrame id={id} kind={tab} version={a.updatedAt} title={t(tab === 'letter' ? 'applications.letter.preview' : 'applications.cv.preview')} />
         {view.attachments.some((x) => x.selected) ? (
           <p className="muted">{t('review.attachments', { names: view.attachments.filter((x) => x.selected).map((x) => x.label).join(', ') })}</p>
         ) : null}
@@ -210,6 +214,8 @@ function Current({ item, index, total, onBatch, onRefresh }: {
           </div>
         ) : null}
         {error ? <ErrorBanner error={error} /> : null}
+        </div>
+        </div>
       </div>
       {step === 'send' ? (
         <SendDialog id={id} autoRecipient={autoRecipient} onClose={() => setStep(null)}
