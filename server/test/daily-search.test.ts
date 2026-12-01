@@ -70,10 +70,10 @@ describe('daily search', () => {
 
   it('the setting is off until switched on and leaves the other one alone', async () => {
     const { ctx } = await setup(1);
-    expect(ctx.settings.get().vacancies).toEqual({ publishedWithinDays: 14, dailySearch: false });
+    expect(ctx.settings.get().vacancies).toEqual({ publishedWithinDays: 14, dailySearch: false, researchFavorites: true });
     const patch = (vacancies: unknown) => ctx.app.inject({ method: 'PATCH', url: '/api/settings', headers: H, payload: { vacancies } });
-    expect((await patch({ dailySearch: true })).json().vacancies).toEqual({ publishedWithinDays: 14, dailySearch: true });
-    expect((await patch({ publishedWithinDays: 3 })).json().vacancies).toEqual({ publishedWithinDays: 3, dailySearch: true });
+    expect((await patch({ dailySearch: true })).json().vacancies).toEqual({ publishedWithinDays: 14, dailySearch: true, researchFavorites: true });
+    expect((await patch({ publishedWithinDays: 3 })).json().vacancies).toEqual({ publishedWithinDays: 3, dailySearch: true, researchFavorites: true });
     expect((await patch({ dailySearch: 'yes' })).statusCode).toBe(400);
   });
 });

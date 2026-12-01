@@ -111,7 +111,11 @@ export interface AppDeps {
    * Company research (0.13.0): where news come from — Google News in production, a fixed list in test mode
    * (Ruling R3); tests always pass a fake, so no test reaches the network.
    */
-  research: { /** null: news off. */ fetchNews: typeof FetchNews | null; /** Tests: the job, to wait until it is idle. */ onJob?: (job: ResearchJob) => void };
+  research: {
+    /** null: news off. */ fetchNews: typeof FetchNews | null; /** Tests: the job, to wait until it is idle. */ onJob?: (job: ResearchJob) => void;
+    /** 0.17.0: the marker file of the one-time re-try of empty research; null/absent = no re-try. */
+    retryMarker?: string | null;
+  };
   /** Tests: the batch job (0.16.0), to wait until it is idle. */
   batch?: { onJob?: (job: BatchJob) => void };
   /** The data on disk is from a newer app version (0.13.4): the API refuses everything that reads or writes it. */
@@ -190,7 +194,7 @@ const settingsPatchSchema = {
       type: 'object',
       additionalProperties: false,
       minProperties: 1,
-      properties: { publishedWithinDays: { type: 'integer', enum: [...PUBLISHED_WITHIN_DAYS] }, dailySearch: { type: 'boolean' } },
+      properties: { publishedWithinDays: { type: 'integer', enum: [...PUBLISHED_WITHIN_DAYS] }, dailySearch: { type: 'boolean' }, researchFavorites: { type: 'boolean' } },
     },
     updates: {
       type: 'object', additionalProperties: false, required: ['check'],
@@ -418,10 +422,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     activity: deps.activity, language,
   });
   deps.research.onJob?.(research);
+  if (deps.research.retryMarker && !deps.dataState?.newer()) {
+    try {
+      const queued = research.retryEmptyOnce(deps.research.retryMarker);
+      if (queued > 0) deps.logger.info('research.retry_empty', { queued });
+    } catch (err) {
+      deps.logger.warn('research.retry_empty_failed', { message: err instanceof Error ? err.message : String(err) });
+    }
+  }
   await registerVacancyRoutes(app, {
     research, applications: deps.applicationStore, companies: deps.companies,
     store: deps.vacancyStore, source: deps.vacancySource, pageReader, pdfFetcher: deps.pdfFetcher, contactWindow: browserWork(deps.activity, deps.contactWindow), queue: deps.queue, job: deps.searchJob, logger: deps.logger, activity: deps.activity,
-    profile: () => deps.profileStore.get(), language,
+    profile: () => deps.profileStore.get(), language, researchFavorites: () => deps.settings.get().vacancies.researchFavorites,
   });
   await registerResearchRoutes(app, { store: deps.vacancyStore, job: research, activity: deps.activity });
 

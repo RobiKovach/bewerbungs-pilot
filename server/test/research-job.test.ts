@@ -200,3 +200,21 @@ describe('ResearchJob.whenDone (0.16.0, the batch waits for one card)', () => {
     expect(s.store.require('a').research).toBeUndefined();
   });
 });
+
+describe('ResearchJob.retryEmptyOnce (0.17.0)', () => {
+  it('queues finished favourites without website and contact, once', async () => {
+    const s = setup();
+    const done = { ...blankResearch(), state: 'done' as const };
+    s.add('empty', { status: 'favorite', research: done });
+    s.add('site', { status: 'favorite', research: { ...done, website: 'https://muster.example' } });
+    s.add('contact', { status: 'favorite', research: done, contact: { email: 'a@muster.example', salutation: '', name: '', phone: '', street: '', postcode: '', city: '' } });
+    s.add('notfav', { research: done });
+    const enqueue = vi.spyOn(s.job, 'enqueue').mockImplementation(() => undefined);
+    const marker = path.join(s.dir, 'research-retry-0170.json');
+    expect(s.job.retryEmptyOnce(marker)).toBe(1);
+    expect(enqueue.mock.calls.map((c) => c[0])).toEqual(['empty']);
+    expect(fs.existsSync(marker)).toBe(true);
+    expect(s.job.retryEmptyOnce(marker)).toBe(0);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+});

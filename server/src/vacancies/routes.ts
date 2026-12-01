@@ -32,6 +32,8 @@ export interface VacancyRouteDeps {
   profile: () => Profile; language: () => Language;
   /** Company research (0.13.0): started after a pasted link/text, stopped when the card is hidden. */
   research: ResearchJob;
+  /** Research the company when an offer becomes a favourite (0.17.0 setting). Absent = off. */
+  researchFavorites?: () => boolean;
   /** The companies the person follows (0.14.0). */
   companies: Companies;
   /** The packages, so a contact confirmed on the card also confirms it in the vacancy's unsent package (final review M2). */
@@ -188,7 +190,10 @@ export async function registerVacancyRoutes(app: FastifyInstance, d: VacancyRout
         x.status = 'new'; x.hiddenAt = null; x.score = null; x.scoreState = 'notScored';
       }));
     }
-    return view(d.store.update(id, (x) => { x.status = status; x.hiddenAt = null; }));
+    const saved = d.store.update(id, (x) => { x.status = status; x.hiddenAt = null; });
+    // 0.17.0: a new favourite gets its company research (contact from the company's own site) by itself, once.
+    if (status === 'favorite' && saved.research == null && d.researchFavorites?.()) d.research.enqueue(id);
+    return view(saved);
   });
 
   app.post('/api/vacancies/:id/score', { schema: { params: idParams } }, async (req, reply) => {

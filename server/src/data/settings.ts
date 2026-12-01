@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: null,
   onboarding: { currentStep: null, completed: false, flow: 'simple', attachmentsAsked: false },
   llm: { timeoutSec: 180, provider: null },
-  vacancies: { publishedWithinDays: 14, dailySearch: false },
+  vacancies: { publishedWithinDays: 14, dailySearch: false, researchFavorites: true },
   mail: null,
   updates: { check: true, dismissedVersion: null },
   backups: { folder: null },
@@ -143,7 +143,7 @@ function normalize(raw: unknown): Settings {
     language?: unknown;
     onboarding?: { currentStep?: unknown; completed?: unknown; flow?: unknown; attachmentsAsked?: unknown };
     llm?: { timeoutSec?: unknown; provider?: unknown };
-    vacancies?: { publishedWithinDays?: unknown; dailySearch?: unknown };
+    vacancies?: { publishedWithinDays?: unknown; dailySearch?: unknown; researchFavorites?: unknown };
     mail?: unknown;
     updates?: { check?: unknown; dismissedVersion?: unknown };
     backups?: { folder?: unknown };
@@ -173,6 +173,7 @@ function normalize(raw: unknown): Settings {
     vacancies: {
       publishedWithinDays: PUBLISHED_WITHIN_DAYS.find((n) => n === r.vacancies?.publishedWithinDays) ?? d.vacancies.publishedWithinDays,
       dailySearch: r.vacancies?.dailySearch === true,
+      researchFavorites: r.vacancies?.researchFavorites !== false,
     },
     mail: normalizeMail(r.mail),
     // v2 → v3: the check is on unless someone switched it off.

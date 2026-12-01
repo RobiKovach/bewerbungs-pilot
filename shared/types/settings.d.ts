@@ -20,8 +20,11 @@ export interface Settings {
   /** flow (0.16.0): 'simple' = the short welcome steps; people who finished the old ones keep 'classic'. attachmentsAsked: the one question before the first batch was answered. */
   onboarding: { currentStep: string | null; completed: boolean; flow: OnboardingFlow; attachmentsAsked: boolean };
   llm: { timeoutSec: number; provider: ProviderId | null };
-  /** dailySearch (0.14.0): one automatic search a day while the app is open; off unless switched on. */
-  vacancies: { publishedWithinDays: PublishedWithinDays; dailySearch: boolean };
+  /**
+   * dailySearch (0.14.0): one automatic search a day while the app is open; off unless switched on.
+   * researchFavorites (0.17.0): research the company when an offer becomes a favourite; on unless switched off.
+   */
+  vacancies: { publishedWithinDays: PublishedWithinDays; dailySearch: boolean; researchFavorites: boolean };
   mail: MailSettings | null;
   /** Daily look at our version.json (spec 0.9.0); dismissedVersion = the version whose banner was closed with ×. */
   updates: { check: boolean; dismissedVersion: string | null };

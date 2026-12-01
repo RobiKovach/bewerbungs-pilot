@@ -5,7 +5,7 @@ import type { RouteHandler } from './fetchMock';
 export function baseSettings({ onboarding, ...over }: Partial<Omit<Settings, 'onboarding'>> & { onboarding?: Partial<Settings['onboarding']> } = {}): Settings {
   return {
     schemaVersion: 6, language: 'en', onboarding: { currentStep: null, completed: true, flow: 'classic', attachmentsAsked: true, ...onboarding }, llm: { timeoutSec: 180, provider: 'claude' },
-    vacancies: { publishedWithinDays: 14, dailySearch: false }, mail: null, updates: { check: true, dismissedVersion: null }, backups: { folder: null }, usage: { ping: true, noticeShown: false }, ...over,
+    vacancies: { publishedWithinDays: 14, dailySearch: false, researchFavorites: true }, mail: null, updates: { check: true, dismissedVersion: null }, backups: { folder: null }, usage: { ping: true, noticeShown: false }, ...over,
   };
 }
 

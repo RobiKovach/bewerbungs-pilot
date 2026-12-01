@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Vacancy } from '@bp/shared';
 import { H, makeApp } from './helpers/app.js';
+import { blankResearch } from '../src/research/job.js';
 import { details, fakeSource, hit, scoringClaude, vacancy } from './helpers/vacancies.js';
 
 type Ctx = Awaited<ReturnType<typeof makeApp>>;
@@ -191,5 +192,30 @@ describe('0.9.1: a details refresh keeps the offer link and updates the partner 
     refill(v, { ...details(hit({ sourceId: '10000-0000000001-S' }), 'Text'), url: offer, partnerUrl: '' });
     expect(v.url).toBe(offer);
     expect(Object.hasOwn(v, 'partnerUrl')).toBe(false);
+  });
+});
+
+describe('research when an offer becomes a favourite (0.17.0)', () => {
+  it('new → favorite enqueues the research once; not when research exists; not when switched off', async () => {
+    const ctx = await makeApp();
+    const enqueue = vi.spyOn(ctx.research, 'enqueue').mockImplementation(() => undefined);
+    ctx.vacancyStore.add(vacancy({ id: 'a' }), 'T');
+    ctx.vacancyStore.add({ ...vacancy({ id: 'b' }), research: { ...blankResearch(), state: 'done' } }, 'T');
+    ctx.vacancyStore.add(vacancy({ id: 'c' }), 'T');
+    await post(ctx, '/api/vacancies/a/status', { status: 'favorite' });
+    await post(ctx, '/api/vacancies/b/status', { status: 'favorite' });
+    expect(enqueue.mock.calls.map((c) => c[0])).toEqual(['a']);
+    await post(ctx, '/api/vacancies/a/status', { status: 'new' });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    ctx.settings.patch({ vacancies: { ...ctx.settings.get().vacancies, researchFavorites: false } });
+    await post(ctx, '/api/vacancies/c/status', { status: 'favorite' });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+  it('settings: a 0.16 file reads researchFavorites as true; the switch can be saved', async () => {
+    const ctx = await makeApp();
+    expect(ctx.settings.get().vacancies.researchFavorites).toBe(true);
+    const res = await ctx.app.inject({ method: 'PATCH', url: '/api/settings', headers: H, payload: { vacancies: { researchFavorites: false } } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().vacancies.researchFavorites).toBe(false);
   });
 });

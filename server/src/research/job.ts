@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import type { CompanyResearch, ErrorCode, Language, Vacancy } from '@bp/shared';
+import { writeJsonAtomic } from '../data/atomic.js';
 import { AppError } from '../errors.js';
 import type { LlmQueue } from '../llm/queue.js';
 import type { Logger } from '../log.js';
@@ -83,6 +85,18 @@ export class ResearchJob {
     this.write(vacancyId, g, (x) => { x.research = { ...(x.research ?? blankResearch()), state: 'queued', error: null }; });
     this.waiting.push(vacancyId);
     this.pump();
+  }
+
+  /**
+   * Once after the 0.17.0 update: favourites whose research ended without a website and without a contact are queued
+   * again (the site is now also guessed from the first word of the name). `markerFile` (`{ at }`) makes it run once.
+   */
+  retryEmptyOnce(markerFile: string): number {
+    if (fs.existsSync(markerFile)) return 0;
+    const due = this.d.store.list().filter((v) => v.status === 'favorite' && v.research?.state === 'done' && v.research.website === '' && v.contact === null);
+    for (const v of due) this.enqueue(v.id);
+    writeJsonAtomic(markerFile, { at: this.now().toISOString() });
+    return due.length;
   }
 
   /** Stops the card's research (waiting or running): state `failed` with LLM_CANCELLED, earlier results kept. */
