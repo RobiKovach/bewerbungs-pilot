@@ -4,6 +4,7 @@ import { api } from '../api';
 import type { Vacancy } from '../types';
 import { forTab, tabCounts, TABS, type SubmittedMap, type Tab } from './sort';
 import { useVacancies } from './VacanciesContext';
+import { RemovedBlock } from './RemovedBlock';
 import { VacancyCard } from './VacancyCard';
 
 const NO_SUBMITTED: SubmittedMap = new Map();
@@ -36,6 +37,8 @@ export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, render
     const id = toast.id;
     setToast(null);
     put((await api.setVacancyStatus(id, 'new')).vacancy);
+    // A favourite hidden from its "removed from the job site" line (0.17.0) comes back as a favourite.
+    if (toast.status === 'favorite') put((await api.setVacancyStatus(id, 'favorite')).vacancy);
   };
   const cardOf = (v: Vacancy) => <VacancyCard key={v.id} vacancy={v} highlighted={v.id === focusId} onHidden={onHidden} submitted={submitted.get(v.id) ?? null} extra={renderExtra?.(v)} select={selectFor?.(v) ?? null} />;
 
@@ -48,6 +51,10 @@ export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, render
           </button>
         ))}
       </div>
+      {tab === 'favorite' ? (
+        <RemovedBlock vacancies={vacancies} submitted={submitted} toastMs={toastMs}
+          onShow={(id) => document.getElementById(`vacancy-${id}`)?.scrollIntoView?.({ block: 'center' })} />
+      ) : null}
       {main.length === 0 && weak.length === 0 ? <p className="muted">{t(`vacancies.tabs.empty.${tab}`)}</p> : null}
       {main.map(cardOf)}
       {weak.length > 0 ? (

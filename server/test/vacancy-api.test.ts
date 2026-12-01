@@ -66,7 +66,9 @@ describe('card endpoints', () => {
     ctx.vacancyStore.add(vacancy({ id: 'a' }), 'T');
     const fav = await post(ctx, '/api/vacancies/a/status', { status: 'favorite' });
     expect(fav.json().vacancy.status).toBe('favorite');
-    const bad = await post(ctx, '/api/vacancies/a/status', { status: 'hidden' });
+    // 0.17.0: a favourite can be hidden straight away (removed from the board, or applied to); back only via "new".
+    expect((await post(ctx, '/api/vacancies/a/status', { status: 'hidden' })).json().vacancy.status).toBe('hidden');
+    const bad = await post(ctx, '/api/vacancies/a/status', { status: 'favorite' });
     expect(bad.statusCode).toBe(409);
     expect(bad.json().error.code).toBe('CONFLICT');
     await post(ctx, '/api/vacancies/a/status', { status: 'new' });

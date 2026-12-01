@@ -112,6 +112,19 @@ export function SettingsPage({ onQuit }: { onQuit: () => void }) {
         </div>
       )}
 
+      <div className="card settings-section">
+        <h2>{t('settings.researchFavoritesTitle')}</h2>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={settings.vacancies.researchFavorites}
+            onChange={(e) => { const researchFavorites = e.target.checked; void guarded(() => update({ vacancies: { researchFavorites } })); }}
+          />{' '}
+          {t('settings.researchFavorites')}
+        </label>
+        <p className="muted">{t('settings.researchFavoritesExplain')}</p>
+      </div>
+
       {/* The demo copy has its own data folder: a transfer file from it would be of no use. */}
       {demo ? null : (
         <div className="card settings-section">

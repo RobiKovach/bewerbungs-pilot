@@ -162,6 +162,9 @@
     "dailySearchTitle": "Căutare zilnică",
     "dailySearch": "Caută oferte noi o dată pe zi",
     "dailySearchExplain": "Funcționează doar cât timp BewerbungsPilot este deschis. Pe zi se preiau cel mult 20 de oferte noi, evaluate de {{ai}}, ceea ce consumă limita dumneavoastră AI. O căutare pornită de dumneavoastră se socotește și ea.",
+    "researchFavoritesTitle": "Cercetarea firmei",
+    "researchFavorites": "Cercetează firma când adaug o ofertă la favorite",
+    "researchFavoritesExplain": "Programul caută singur site-ul firmei și un contact. Este o cerere către {{ai}} pentru fiecare ofertă.",
     "updatesTitle": "Actualizări",
     "updatesCheck": "Căutați actualizări",
     "updatesExplain": "O dată pe zi aplicația întreabă site-ul BewerbungsPilot (GitHub) dacă există o versiune nouă. Nu se trimite nimic despre dumneavoastră.",
@@ -651,11 +654,13 @@
       }
     },
     "toast": { "hidden": "Ascuns.", "undo": "Anulați" },
+    "removed": {"title":"Oferte favorite retrase de pe site: {{count}}","probably":"(probabil)","hideAll":"Ascundeți toate ({{count}})","hiddenToast":"Ascunse: {{count}}.","cardBoard":"Această ofertă a fost retrasă de pe site.","cardPage":"Se pare că această ofertă a fost retrasă de pe site — deschideți linkul și verificați.","hide":"Ascundeți","keep":"Păstrați"},
     "card": {
       "scoreTitle": "Cât de bine se potrivește oferta cu profilul dumneavoastră (0–100)",
       "manual": "adăugat manual",
       "offline": "eliminată de pe portal",
       "offlineCompany": "eliminată de pe pagina de cariere",
+      "contactNotFound": "Pe site-ul firmei nu s-a găsit niciun contact.",
       "company": "de pe pagina de cariere a firmei",
       "initiative": "candidatură spontană",
       "sentOn": "Trimis la {{date}}",

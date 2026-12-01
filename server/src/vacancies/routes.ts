@@ -86,7 +86,7 @@ const seenBody = { type: 'object', additionalProperties: false, required: ['star
 
 const ALLOWED: Record<VacancyStatus, readonly VacancyStatus[]> = {
   new: ['favorite', 'hidden'],
-  favorite: ['new'],
+  favorite: ['new', 'hidden'],
   stale: ['hidden'],
   hidden: ['new'],
 };

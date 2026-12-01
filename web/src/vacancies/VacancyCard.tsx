@@ -48,6 +48,9 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
   const reloadText = () => act(() => api.refreshVacancyText(v.id), async () => setText((await api.vacancyText(v.id)).text));
   const score = () => void scoring.run(async (signal) => put((await api.scoreVacancy(v.id, signal)).vacancy));
 
+  // 0.17.0: a favourite removed from the job site, not kept and not applied to, gets a yellow line with Hide / Keep.
+  const removedLine = v.status === 'favorite' && v.offline === true && v.offlineKept !== true && !submitted;
+
   const facts = [
     v.locations.join(', '),
     v.remote === 'unknown' ? '' : t(`vacancies.remote.${v.remote}`),
@@ -68,7 +71,7 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
           <p className="muted">
             {v.company}{v.addedManually ? <> <span className="badge">{t('vacancies.card.manual')}</span></> : null}
             {v.source === 'company' ? <> <span className="badge">{t('vacancies.card.company')}</span></> : null}
-            {v.offline ? <> <span className="badge">{t(v.source === 'company' ? 'vacancies.card.offlineCompany' : 'vacancies.card.offline')}</span></> : null}
+            {v.offline && !removedLine ? <> <span className="badge">{t(v.source === 'company' ? 'vacancies.card.offlineCompany' : 'vacancies.card.offline')}</span></> : null}
             {v.initiative ? <> <span className="badge">{t('vacancies.card.initiative')}</span></> : null}
           </p>
           {facts ? <p className="muted">{facts}</p> : null}
@@ -86,6 +89,16 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
           ) : null}
         </div>
       </header>
+
+      {removedLine ? (
+        <div className="notice notice-warn removed-line">
+          <p>{t(v.offlineHow === 'page' ? 'vacancies.removed.cardPage' : 'vacancies.removed.cardBoard')}</p>
+          <div className="btn-row">
+            <button type="button" className="btn small" disabled={busy} onClick={() => void status('hidden', () => onHidden(v))}>{t('vacancies.removed.hide')}</button>
+            <button type="button" className="btn small ghost" disabled={busy} onClick={() => void act(() => api.keepOfflineVacancy(v.id))}>{t('vacancies.removed.keep')}</button>
+          </div>
+        </div>
+      ) : null}
 
       {v.score && v.scoreState === 'scored' ? (
         <ul className="vacancy__points">

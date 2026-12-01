@@ -57,7 +57,13 @@ function VacanciesContent({ pollMs, toastMs }: { pollMs?: number; toastMs?: numb
         save={async (contact) => { put((await api.saveVacancyContact(v.id, contact)).vacancy); setContactFor(null); }}
         onClose={() => setContactFor(null)} />
     )
-    : <div className="btn-row"><button type="button" className="btn small ghost" disabled={contactFor !== null} onClick={() => setContactFor(v.id)}>{t('contact.find')}</button></div>);
+    : (
+      <div className="btn-row">
+        {/* 0.17.0: the research read the company site and found no contact — the captcha page is the way left. */}
+        {v.source === 'arbeitsagentur' && v.research?.state === 'done' && !v.contact ? <span className="muted">{t('vacancies.card.contactNotFound')}</span> : null}
+        <button type="button" className="btn small ghost" disabled={contactFor !== null} onClick={() => setContactFor(v.id)}>{t('contact.find')}</button>
+      </div>
+    ));
   const complete = wishesComplete(wishes);
   const status = useSearchStatus({ onTick: () => void reload(), pollMs });
   const searching = status.state?.state === 'running';

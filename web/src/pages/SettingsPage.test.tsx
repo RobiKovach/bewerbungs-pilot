@@ -193,4 +193,16 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(lists).toBe(2));
     await waitFor(() => expect(mails).toBeGreaterThan(mailsBefore));
   });
+
+  it('switch saves vacancies.researchFavorites', async () => {
+    const server = settingsRoutes(baseSettings());
+    mockFetch({ ...server.routes, ...mailRoutes });
+    render(<SettingsProvider><SettingsPage onQuit={() => {}} /></SettingsProvider>);
+    const box = await screen.findByRole('checkbox', { name: 'Research the company when I add an offer to my favourites' });
+    expect(box).toBeChecked();
+    expect(screen.getByText(/finds the company website and a contact by itself/)).toBeInTheDocument();
+    await userEvent.setup().click(box);
+    await waitFor(() => expect(server.current().vacancies.researchFavorites).toBe(false));
+    expect(server.current().vacancies.dailySearch).toBe(false);
+  });
 });

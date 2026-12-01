@@ -162,6 +162,9 @@
     "dailySearchTitle": "Codzienne wyszukiwanie",
     "dailySearch": "Raz dziennie szukaj nowych ofert",
     "dailySearchExplain": "Działa tylko, gdy BewerbungsPilot jest otwarty. Dziennie trafia na listę najwyżej 20 nowych ofert, ocenia je {{ai}} — to zużywa Twój limit AI. Wyszukiwanie uruchomione samodzielnie też się liczy.",
+    "researchFavoritesTitle": "Sprawdzanie firmy",
+    "researchFavorites": "Sprawdzaj firmę, gdy dodaję ofertę do ulubionych",
+    "researchFavoritesExplain": "Program sam szuka strony firmy i kontaktu. To jedno zapytanie do {{ai}} na każdą ofertę.",
     "updatesTitle": "Aktualizacje",
     "updatesCheck": "Sprawdzaj aktualizacje",
     "updatesExplain": "Raz dziennie aplikacja pyta stronę BewerbungsPilot (GitHub), czy jest nowa wersja. Nic o Tobie nie jest wysyłane.",
@@ -651,11 +654,13 @@
       }
     },
     "toast": { "hidden": "Ukryto.", "undo": "Cofnij" },
+    "removed": {"title":"Ulubione oferty, które zniknęły już ze strony: {{count}}","probably":"(prawdopodobnie)","hideAll":"Ukryj wszystkie ({{count}})","hiddenToast":"Ukryto: {{count}}.","cardBoard":"Ta oferta zniknęła już ze strony.","cardPage":"Wygląda na to, że ta oferta zniknęła ze strony — otwórz link i sprawdź.","hide":"Ukryj","keep":"Zostaw"},
     "card": {
       "scoreTitle": "Jak dobrze oferta pasuje do Twojego profilu (0–100)",
       "manual": "dodane ręcznie",
       "offline": "usunięta z portalu",
       "offlineCompany": "usunięta ze strony kariery",
+      "contactNotFound": "Na stronie firmy nie znaleziono kontaktu.",
       "company": "ze strony kariery firmy",
       "initiative": "aplikacja z własnej inicjatywy",
       "sentOn": "Wysłano {{date}}",

@@ -162,6 +162,9 @@
     "dailySearchTitle": "Daily search",
     "dailySearch": "Search for new job offers once a day",
     "dailySearchExplain": "Works only while BewerbungsPilot is open. At most 20 new offers a day are taken in and scored by {{ai}}, which uses your AI allowance. A search you start yourself counts too.",
+    "researchFavoritesTitle": "Company research",
+    "researchFavorites": "Research the company when I add an offer to my favourites",
+    "researchFavoritesExplain": "The app finds the company website and a contact by itself. This is one request to {{ai}} per offer.",
     "updatesTitle": "Updates",
     "updatesCheck": "Check for updates",
     "updatesExplain": "Once a day the app asks the BewerbungsPilot website (GitHub) whether there is a new version. Nothing about you is sent.",
@@ -651,11 +654,13 @@
       }
     },
     "toast": { "hidden": "Hidden.", "undo": "Undo" },
+    "removed": {"title":"Favourites removed from the job site: {{count}}","probably":"(probably)","hideAll":"Hide all ({{count}})","hiddenToast":"Hidden: {{count}}.","cardBoard":"This offer has been removed from the job site.","cardPage":"It looks like this offer has been removed from the job site — open the link and check.","hide":"Hide","keep":"Keep"},
     "card": {
       "scoreTitle": "How well the offer fits your profile (0–100)",
       "manual": "added by hand",
       "offline": "removed by the job board",
       "offlineCompany": "removed from the careers page",
+      "contactNotFound": "No contact was found on the company website.",
       "company": "from the company's careers page",
       "initiative": "initiative application",
       "sentOn": "Sent {{date}}",

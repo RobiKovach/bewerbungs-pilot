@@ -162,6 +162,9 @@
     "dailySearchTitle": "Tägliche Suche",
     "dailySearch": "Einmal am Tag nach neuen Stellen suchen",
     "dailySearchExplain": "Funktioniert nur, solange BewerbungsPilot geöffnet ist. Pro Tag werden höchstens 20 neue Stellen aufgenommen und von {{ai}} bewertet; das verbraucht Ihr KI-Kontingent. Eine selbst gestartete Suche zählt mit.",
+    "researchFavoritesTitle": "Firmenrecherche",
+    "researchFavorites": "Firma recherchieren, wenn ich eine Stelle merke",
+    "researchFavoritesExplain": "Das Programm sucht selbst die Website der Firma und einen Kontakt. Das ist eine Anfrage an {{ai}} pro Stelle.",
     "updatesTitle": "Updates",
     "updatesCheck": "Nach Updates suchen",
     "updatesExplain": "Einmal am Tag fragt die App die BewerbungsPilot-Website (GitHub), ob es eine neue Version gibt. Dabei wird nichts über Sie gesendet.",
@@ -651,11 +654,13 @@
       }
     },
     "toast": { "hidden": "Ausgeblendet.", "undo": "Rückgängig" },
+    "removed": {"title":"Gemerkte Stellen, die nicht mehr online sind: {{count}}","probably":"(vermutlich)","hideAll":"Alle ausblenden ({{count}})","hiddenToast":"Ausgeblendet: {{count}}.","cardBoard":"Diese Stelle ist nicht mehr online.","cardPage":"Diese Stelle ist vermutlich nicht mehr online — öffnen Sie den Link und prüfen Sie es.","hide":"Ausblenden","keep":"Behalten"},
     "card": {
       "scoreTitle": "Wie gut das Angebot zu Ihrem Profil passt (0–100)",
       "manual": "manuell hinzugefügt",
       "offline": "von der Jobbörse entfernt",
       "offlineCompany": "von der Karriereseite entfernt",
+      "contactNotFound": "Auf der Website der Firma wurde kein Kontakt gefunden.",
       "company": "von der Karriereseite der Firma",
       "initiative": "Initiativbewerbung",
       "sentOn": "Gesendet am {{date}}",
