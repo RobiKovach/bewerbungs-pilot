@@ -53,6 +53,20 @@ describe('ErrorBanner', () => {
     expect(screen.getByText('The file is actually a .pdf file. Allowed here: JPG or PNG.')).toBeInTheDocument();
   });
 
+  describe('link to Profile → Bewerbungsnachweis', () => {
+    afterEach(() => { window.location.hash = ''; });
+    it('an unreadable own form links to the Nachweis card in the profile', () => {
+      window.location.hash = '#/applications';
+      render(<ErrorBanner error={new ApiError('NACHWEIS_FORM_CHANGED', '')} />);
+      expect(screen.getByRole('link', { name: 'Open Profile → Bewerbungsnachweis' })).toHaveAttribute('href', '#/profile/nachweis');
+    });
+    it('not on the profile page itself', () => {
+      window.location.hash = '#/profile';
+      render(<ErrorBanner error={new ApiError('NACHWEIS_FORM_CHANGED', '')} />);
+      expect(screen.queryByRole('link', { name: 'Open Profile → Bewerbungsnachweis' })).toBeNull();
+    });
+  });
+
   describe('link to Settings → AI helper', () => {
     afterEach(() => { window.location.hash = ''; });
     it.each(['LLM_NOT_CHOSEN', 'LLM_NOT_INSTALLED', 'LLM_NOT_LOGGED_IN'])('%s links to the AI helper block in Settings', (code) => {

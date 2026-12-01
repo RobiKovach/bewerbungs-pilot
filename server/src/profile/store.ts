@@ -20,8 +20,9 @@ function withGoodSections(doc: Record<string, unknown>): Record<string, unknown>
   }
   if (kept === 0) return null;
   const whole = { ...doc, sections: good };
-  // Proposals from a new CV can be made again; a broken one must not cost the sections.
-  return [whole, { ...whole, cvProposals: {} }].find((c) => validateProfile(c) === null) ?? null;
+  // Proposals from a new CV and the Bewerbungsnachweis setup can be made again; a broken one must not cost the sections.
+  return [whole, { ...whole, cvProposals: {} }, { ...whole, nachweis: null }, { ...whole, cvProposals: {}, nachweis: null }]
+    .find((c) => validateProfile(c) === null) ?? null;
 }
 
 type Warn = (event: string, data: Record<string, unknown>) => void;

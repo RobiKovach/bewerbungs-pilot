@@ -104,6 +104,11 @@ describe('bbw form', () => {
     expect(checked(xml, 10)).toBe(true);
     expect(ctl(xml, 9)).not.toContain('w:fullDate');
   });
+  it('vacancy deleted (no found date) → Datum box off, not an initiative', async () => {
+    const xml = await fill(1, { over: { initiative: false, foundAt: '' } });
+    expect(checked(xml, 8)).toBe(false);
+    expect(checked(xml, 10)).toBe(false);
+  });
   it('a normal row: Datum box on, found and application dates, only E-Mail/Internet ticked, result written', async () => {
     const xml = await fill(1, { over: { result: 'Absage' } });
     expect(checked(xml, 8)).toBe(true);

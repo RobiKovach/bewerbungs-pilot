@@ -10,11 +10,13 @@ export interface SaveRequest {
   kind: 'pdf' | 'zip' | 'docx';
   /** Asks the server for the file. Called only after the place is chosen (or at once without the window). */
   make: () => Promise<Response>;
+  /** Told the name the file really got (the person may rename it in "Save as"); without the window — the suggested one. */
+  onSaved?: (name: string) => void;
 }
 
 /** The parts of the File System Access API used here (not in TypeScript's DOM types yet). */
 interface Writable { write(data: Blob): Promise<void>; close(): Promise<void>; abort?(): Promise<void> }
-interface SaveHandle { createWritable(): Promise<Writable>; getFile?(): Promise<{ size: number }>; remove?(): Promise<void> }
+interface SaveHandle { name?: string; createWritable(): Promise<Writable>; getFile?(): Promise<{ size: number }>; remove?(): Promise<void> }
 type SavePicker = (options: { id: string; startIn: string; suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveHandle>;
 
 const TYPES: Record<SaveRequest['kind'], { description: string; accept: Record<string, string[]> }> = {
@@ -53,6 +55,7 @@ export async function saveFile(req: SaveRequest): Promise<SaveResult> {
   }
   if (!handle) {
     await downloadResponse(await made(req.make), req.suggestedName);
+    req.onSaved?.(req.suggestedName);
     return 'downloaded';
   }
   // Removes only the empty file the window created: a file the person chose to replace keeps its old content.
@@ -78,5 +81,6 @@ export async function saveFile(req: SaveRequest): Promise<SaveResult> {
     await removeEmpty();
     throw new ApiError('FILE_SAVE_FAILED', String(err));
   }
+  req.onSaved?.(typeof handle.name === 'string' && handle.name.trim() ? handle.name : req.suggestedName);
   return 'saved';
 }

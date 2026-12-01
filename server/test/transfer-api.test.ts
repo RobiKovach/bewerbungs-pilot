@@ -467,6 +467,12 @@ describe('transfer API', { timeout: 60_000 }, () => {
     expect((await ctx.app.inject({ method: 'GET', url: '/api/transfer/status', headers: H })).json()).toEqual({ hasData: false });
   });
 
+  it('status: hasData is true for a Bewerbungsnachweis setup alone', async () => {
+    const ctx = await start();
+    ctx.profileStore.update((p) => { p.nachweis = { audience: 'jobcenter', personName: 'Max Mustermann', measure: null, office: { name: 'Jobcenter Dresden', customerNumber: '', advisor: '' }, blank: { kind: 'standard' }, updatedAt: '2026-11-27T10:00:00.000Z' }; });
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/transfer/status', headers: H })).json()).toEqual({ hasData: true });
+  });
+
   it('status: hasData is true for an application or a filled profile alone', async () => {
     const a = await start();
     a.applicationStore.save(pkg({ id: 'app1' }), {});

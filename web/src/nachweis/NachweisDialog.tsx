@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -26,6 +26,24 @@ export const pagesFor = (setup: NachweisSetup, rows: number) =>
  * "Bewerbungsnachweis" on the Applications page (spec 0.15.0, 9.2): the new submitted applications, ticked; the file
  * is saved where the person chooses, and only then are they marked as exported (cancel / failure marks nothing).
  */
+/**
+ * The card the dialog lives in: it takes the keyboard focus when it opens (screen readers announce it) and Escape closes
+ * it — unless a file is being saved right now.
+ */
+function DialogCard({ label, canClose, onClose, children }: { label: string; canClose: boolean; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, []);
+  return (
+    <div ref={ref} tabIndex={-1} className="card nachweis-dialog" role="dialog" aria-label={label}
+      onKeyDown={(e) => { if (e.key === 'Escape' && canClose) { e.stopPropagation(); onClose(); } }}>
+      {children}
+    </div>
+  );
+}
+
 export function NachweisDialog({ onClose, onChanged }: { onClose: () => void; onChanged?: () => void }) {
   const { t } = useTranslation();
   const [view, setView] = useState<NachweisView | null>(null);
@@ -66,10 +84,10 @@ export function NachweisDialog({ onClose, onChanged }: { onClose: () => void; on
     setError(null);
     try {
       const ids = chosen.map((c) => c.packageId);
-      const name = nachweisFileName(chosen);
-      const result = await saveFile({ suggestedName: name, kind: 'docx', make: api.nachweis.buildRequest(ids) });
+      let name = nachweisFileName(chosen);
+      const result = await saveFile({ suggestedName: name, kind: 'docx', make: api.nachweis.buildRequest(ids), onSaved: (n) => { name = n; } });
       if (result === 'cancelled') return;
-      const next = await api.nachweis.mark(ids, name);
+      const next = await api.nachweis.mark(ids, name.slice(0, 200));
       setView(next);
       setPicked(new Set(next.candidates.filter((c) => c.exportedAt === null).map((c) => c.packageId)));
       setDone(true);
@@ -88,17 +106,18 @@ export function NachweisDialog({ onClose, onChanged }: { onClose: () => void; on
       <button type="button" className="btn ghost small" disabled={saving} onClick={onClose}>{t('nachweis.export.close')}</button>
     </div>
   );
+  const card = { label: t('nachweis.title'), canClose: !saving, onClose };
   if (!view) {
-    return <div className="card nachweis-dialog" role="dialog" aria-label={t('nachweis.title')}>{header}{error ? <ErrorBanner error={error} onRetry={() => void load()} /> : <p className="muted">{t('common.loading')}</p>}</div>;
+    return <DialogCard {...card}>{header}{error ? <ErrorBanner error={error} onRetry={() => void load()} /> : <p className="muted">{t('common.loading')}</p>}</DialogCard>;
   }
   if (!view.setup) {
     return (
-      <div className="card nachweis-dialog" role="dialog" aria-label={t('nachweis.title')}>
+      <DialogCard {...card}>
         {header}
         <p>{t('nachweis.export.setupFirst')}</p>
         <NachweisSetupForm initial={null} personName={personName}
           onSaved={(p) => setView((v) => (v ? { ...v, setup: p.profile.nachweis } : v))} onCancel={onClose} />
-      </div>
+      </DialogCard>
     );
   }
 
@@ -109,7 +128,7 @@ export function NachweisDialog({ onClose, onChanged }: { onClose: () => void; on
   const chosen = shown.filter((c) => picked.has(c.packageId));
   const unconfirmed = chosen.filter((c) => c.contactUnconfirmed);
   return (
-    <div className="card nachweis-dialog" role="dialog" aria-label={t('nachweis.title')}>
+    <DialogCard {...card}>
       {header}
       {fresh.length === 0 ? <p>{t('nachweis.export.nothingNew')}</p> : null}
       {shown.length > 0 ? (
@@ -142,6 +161,6 @@ export function NachweisDialog({ onClose, onChanged }: { onClose: () => void; on
           {saving ? t('nachweis.export.saving') : t('nachweis.export.save')}
         </button>
       </div>
-    </div>
+    </DialogCard>
   );
 }

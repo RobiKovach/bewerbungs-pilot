@@ -6,6 +6,8 @@ import { reasonParams } from './errorReason';
 /** Errors that are fixed in Settings → AI helper get a link there (a normal hash link: the unsaved-changes guard applies). */
 const AI_SETTINGS_CODES = new Set(['LLM_NOT_CHOSEN', 'LLM_NOT_INSTALLED', 'LLM_NOT_LOGGED_IN']);
 export const AI_SETTINGS_HASH = '#/settings/ai';
+/** An own Nachweis form that cannot be read is fixed in Profile → Bewerbungsnachweis. */
+export const NACHWEIS_PROFILE_HASH = '#/profile/nachweis';
 
 export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t, i18n } = useTranslation();
@@ -20,6 +22,7 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
   // Not during the welcome steps (no pages there) and not on the Settings page itself.
   const showAiLink = AI_SETTINGS_CODES.has(code) && (ctx?.settings.onboarding.completed ?? true)
     && !window.location.hash.startsWith('#/settings');
+  const showNachweisLink = code === 'NACHWEIS_FORM_CHANGED' && !window.location.hash.startsWith('#/profile');
   return (
     <div className="error-banner" role="alert">
       <strong>{reason && i18n.exists(`errors.${key}.message_${reason}`) ? t(`errors.${key}.message_${reason}`) : t(`errors.${key}.message`)}</strong>
@@ -34,6 +37,7 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
         </details>
       ) : null}
       {showAiLink ? <p><a href={AI_SETTINGS_HASH}>{t('common.openAiSettings')}</a></p> : null}
+      {showNachweisLink ? <p><a href={NACHWEIS_PROFILE_HASH}>{t('common.openNachweisProfile')}</a></p> : null}
       {onRetry ? <button type="button" className="btn" onClick={onRetry}>{t('common.retry')}</button> : null}
     </div>
   );

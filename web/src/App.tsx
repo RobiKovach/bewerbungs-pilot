@@ -25,6 +25,7 @@ function routeFromHash(hash: string): Route {
   const r = hash.replace(/^#\/?/, '');
   if (r === 'applications' || r.startsWith('applications/')) return 'applications';
   if (r === 'settings' || r.startsWith('settings/')) return 'settings';
+  if (r === 'profile/nachweis') return 'profile';
   return r === 'guide' || r === 'profile' || r === 'vacancies' || r === 'review' ? r : 'home';
 }
 

@@ -49,7 +49,7 @@ export async function removeTransferLeftovers(tmpDir: string, warn?: Warn): Prom
 
 /** True once the person has typed or uploaded anything; moving through the first steps or choosing a language is not data. */
 export function profileHasData(p: Profile): boolean {
-  if (p.cv || p.photo || p.documents.length > 0 || p.stories.length > 0 || p.neverMention.length > 0) return true;
+  if (p.cv || p.photo || p.documents.length > 0 || p.stories.length > 0 || p.neverMention.length > 0 || p.nachweis) return true;
   const empty = emptyProfile();
   return (Object.keys(p.sections) as SectionId[]).some((id) => !isDeepStrictEqual(p.sections[id].data, empty.sections[id].data));
 }

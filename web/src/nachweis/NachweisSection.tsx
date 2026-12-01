@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NACHWEIS_PROFILE_HASH } from '../components/ErrorBanner';
 import { useProfile } from '../profile/ProfileContext';
 import type { NachweisSetup } from '../types';
 import { NachweisSetupForm } from './NachweisSetupForm';
@@ -21,10 +22,12 @@ export function NachweisSummary({ setup }: { setup: NachweisSetup }) {
   }
   return (
     <dl className="nachweis-summary">
-      <dt>{t('nachweis.audience.legend')}</dt><dd>{t(`nachweis.audience.${setup.audience}`)}</dd>
+      <div className="nachweis-summary-row"><dt>{t('nachweis.audience.legend')}</dt><dd>{t(`nachweis.audience.${setup.audience}`)}</dd></div>
       {lines.filter(([, v]) => v.trim()).map(([k, v]) => <div key={k} className="nachweis-summary-row"><dt>{k}</dt><dd>{v}</dd></div>)}
-      <dt>{t('nachweis.blank.legend')}</dt>
-      <dd>{setup.blank.kind === 'own' ? t('nachweis.blank.recognised', { name: setup.blank.file.originalName }) : t('nachweis.blank.standard')}</dd>
+      <div className="nachweis-summary-row">
+        <dt>{t('nachweis.blank.legend')}</dt>
+        <dd>{setup.blank.kind === 'own' ? t('nachweis.blank.recognised', { name: setup.blank.file.originalName }) : t('nachweis.blank.standard')}</dd>
+      </div>
     </dl>
   );
 }
@@ -35,8 +38,13 @@ export function NachweisSection({ disabled = false }: { disabled?: boolean }) {
   const { view, apply } = useProfile();
   const setup = view.profile.nachweis;
   const [editing, setEditing] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  // Arrived from the error's "Profile → Bewerbungsnachweis" link: bring this card into view.
+  useEffect(() => {
+    if (window.location.hash === NACHWEIS_PROFILE_HASH) card.current?.scrollIntoView?.({ block: 'start' });
+  }, []);
   return (
-    <div className="card" id="profile-nachweis">
+    <div className="card" id="profile-nachweis" ref={card}>
       <div className="section-head">
         <h2>{t('nachweis.title')}</h2>
         <span className={setup ? 'badge ok-badge' : 'badge'}>{setup ? t('nachweis.setUp') : t('nachweis.notSetUp')}</span>

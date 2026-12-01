@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import type { ApplicationPackage, NachweisView, Profile } from '@bp/shared';
 import type { ApplicationStore } from '../applications/store.js';
-import { APPLICATION_ID } from '../applications/schema.js';
+import { APPLICATION_ID, PACKAGE_LIMITS, validatePackage } from '../applications/schema.js';
 import { addEvent } from '../applications/status.js';
 import { AppError } from '../errors.js';
 import type { Logger } from '../log.js';
@@ -76,8 +76,16 @@ export async function registerNachweisRoutes(app: FastifyInstance, d: NachweisRo
   app.post('/api/nachweis/mark', { schema: { body: markBody } }, async (req) => {
     const { applicationIds, fileName } = req.body as { applicationIds: string[]; fileName: string };
     d.activity.refuseDuringRestore();
-    submittedPackages(applicationIds);
+    const packages = submittedPackages(applicationIds);
     const at = (d.now?.() ?? new Date()).toISOString();
+    // All or nothing: every package must be able to take the mark before any is written (a full history refuses it).
+    for (const p of packages) {
+      const probe = structuredClone(p);
+      addEvent(probe, 'nachweis', at, { note: fileName.trim() });
+      if (validatePackage(probe) !== null) {
+        throw new AppError('CONFLICT', `application ${p.id} cannot take the Nachweis mark`, p.history.length >= PACKAGE_LIMITS.history ? 'nachweisHistoryFull' : undefined);
+      }
+    }
     for (const id of applicationIds) {
       d.applications.update(id, (p) => {
         // A mark records where the application went; it is not a change of the package (its updatedAt stays).

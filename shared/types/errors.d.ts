@@ -85,6 +85,8 @@ export type ErrorReason =
   | 'draftExists'
   | 'nachweisFormAudience'
   | 'nachweisNotSubmitted'
+  // Marking as "in the Nachweis" refused for all: one package's history is full (0.16.2).
+  | 'nachweisHistoryFull'
   | 'followUpDone'
   | 'googleNotSignedIn'
   | 'pageUnreadable'

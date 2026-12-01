@@ -77,10 +77,10 @@ function squeezePPr(pPr: string): string {
   return `<w:pPr>${inner}</w:pPr>`;
 }
 
-/** Empty paragraphs (no text) get an exact 1-point line, so they never push onto a new page. */
+/** Empty paragraphs (no text, no picture) get an exact 1-point line, so they never push onto a new page. */
 export function squeezeEmptyParagraphs(xml: string): string {
   return xml.replace(/<w:p\/>|<w:p(?: [^>]*)?>.*?<\/w:p>/g, (p) => {
-    if (p.includes('<w:t') || p.includes('<w:tbl')) return p;
+    if (p.includes('<w:t') || /<w:(?:drawing|pict|object|sym)[ >/]/.test(p)) return p;
     if (p.endsWith('/>')) return `<w:p><w:pPr>${TINY}</w:pPr></w:p>`;
     const open = /^<w:p(?: [^>]*)?>/.exec(p)![0];
     const rest = p.slice(open.length);

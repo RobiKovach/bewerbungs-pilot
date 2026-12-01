@@ -82,6 +82,32 @@ describe('NachweisDialog', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  it('the mark records the name the person chose in "Save as"', async () => {
+    fetchFn = mockFetch(routes());
+    saveFile.mockImplementation(async (req: { onSaved?: (n: string) => void }) => { req.onSaved?.('Mein_Nachweis.docx'); return 'saved'; });
+    render(<NachweisDialog onClose={() => {}} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Save as…' }));
+    await screen.findByText('Saved. These applications are now marked as in the Nachweis.');
+    expect(markBodies()).toEqual([{ applicationIds: ['a1', 'a3'], fileName: 'Mein_Nachweis.docx' }]);
+  });
+
+  it('takes the focus when it opens; Escape closes it, but not while saving', async () => {
+    fetchFn = mockFetch(routes());
+    let finish: (v: string) => void = () => {};
+    saveFile.mockImplementation(() => new Promise((r) => { finish = r; }));
+    const onClose = vi.fn();
+    render(<NachweisDialog onClose={onClose} />);
+    await screen.findByRole('checkbox', { name: /Firma a1/ });
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Save as…' }));
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    finish('cancelled');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save as…' })).toBeEnabled());
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('cancelled → mark not called', async () => {
     fetchFn = mockFetch(routes());
     saveFile.mockResolvedValue('cancelled');

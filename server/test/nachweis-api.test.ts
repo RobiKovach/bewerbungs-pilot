@@ -183,6 +183,14 @@ describe('build and mark', () => {
     expect((await send(ctx, 'POST', '/api/nachweis/mark', { applicationIds: ['a-draft'], fileName: 'x.docx' })).statusCode).toBe(409);
     expect((await send(ctx, 'POST', '/api/nachweis/mark', { applicationIds: ['a-old'], fileName: 'x'.repeat(201) })).statusCode).toBe(400);
   });
+  it('mark is all or nothing: one package with a full history → 409 nachweisHistoryFull, no package marked', async () => {
+    const ctx = await setup();
+    const full = Array.from({ length: 200 }, (_, i) => ({ kind: 'submitted' as const, at: new Date(Date.UTC(2026, 10, 10, 0, i)).toISOString() }));
+    ctx.applicationStore.save(submitted('a-full', '2026-11-10T10:00:00.000Z', { status: 'submitted', sentAt: null, history: full }), { vacancyText: '' });
+    const res = await send(ctx, 'POST', '/api/nachweis/mark', { applicationIds: ['a-old', 'a-full'], fileName: 'n.docx' });
+    expect([res.statusCode, err(res).code, err(res).reason]).toEqual([409, 'CONFLICT', 'nachweisHistoryFull']);
+    expect(ctx.applicationStore.require('a-old').history.some((h) => h.kind === 'nachweis')).toBe(false);
+  });
 });
 
 describe('with backups', () => {

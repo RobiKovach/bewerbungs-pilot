@@ -64,6 +64,20 @@ describe('ProfileStore', () => {
     expect(fs.readdirSync(dir).some((f) => f.startsWith('profile.corrupt-'))).toBe(true);
     expect(events).toEqual(['profile_corrupt']);
   });
+  it('a broken Bewerbungsnachweis setup costs only that setup, not the profile', () => {
+    const dir = tempDir();
+    const file = path.join(dir, 'profile.json');
+    const good = emptyProfile();
+    good.stories = [];
+    good.neverMention = ['Lücke 2019'];
+    fs.writeFileSync(file, JSON.stringify({ ...good, nachweis: { audience: 'nonsense' } }));
+    const events: string[] = [];
+    const loaded = new ProfileStore(file, (e) => events.push(e)).load();
+    expect(loaded.neverMention).toEqual(['Lücke 2019']);
+    expect(loaded.nachweis).toBeNull();
+    expect(events).toEqual(['profile_partly_invalid']);
+    expect(fs.readdirSync(dir).some((f) => f.startsWith('profile.invalid-'))).toBe(true);
+  });
   it('keeps a file from a newer app version aside instead of guessing', () => {
     const dir = tempDir();
     const file = path.join(dir, 'profile.json');

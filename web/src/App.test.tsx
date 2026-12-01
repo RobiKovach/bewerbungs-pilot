@@ -53,6 +53,17 @@ describe('App', () => {
     }
   });
 
+  it('#/profile/nachweis (the link in the Nachweis form error) opens the profile', async () => {
+    window.location.hash = '#/profile/nachweis';
+    try {
+      mockFetch(settingsRoutes(baseSettings()).routes);
+      render(<SettingsProvider><App /></SettingsProvider>);
+      expect(await screen.findByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+    } finally {
+      window.location.hash = '';
+    }
+  });
+
   it('a file opened on the first step: the home page follows, the notice stays on top, and it is not on the quit screen', async () => {
     const server = settingsRoutes(baseSettings({ onboarding: { currentStep: 'welcome', completed: false } }));
     mockFetch({

@@ -38,6 +38,19 @@ describe('saveFile with the "Save as" window', () => {
     expect(await (h.written[0] as Blob).text()).toBe('%PDF-1.7');
   });
 
+  it('tells the name the person chose in the window; nothing when writing fails', async () => {
+    const h = fakeHandle();
+    (window as { showSaveFilePicker?: unknown }).showSaveFilePicker = vi.fn(async () => Object.assign(h.handle, { name: 'Nachweis_November.docx' }));
+    const onSaved = vi.fn();
+    await saveFile({ suggestedName: 'Bewerbungsnachweis.docx', kind: 'docx', make: async () => pdf(), onSaved });
+    expect(onSaved).toHaveBeenCalledWith('Nachweis_November.docx');
+    const broken = fakeHandle({ failWrite: true });
+    (window as { showSaveFilePicker?: unknown }).showSaveFilePicker = vi.fn(async () => broken.handle);
+    const never = vi.fn();
+    await expect(saveFile({ suggestedName: 'x.docx', kind: 'docx', make: async () => pdf(), onSaved: never })).rejects.toBeInstanceOf(ApiError);
+    expect(never).not.toHaveBeenCalled();
+  });
+
   it('cancel: nothing is made, no error', async () => {
     (window as { showSaveFilePicker?: unknown }).showSaveFilePicker = vi.fn(async () => { throw new DOMException('The user aborted a request.', 'AbortError'); });
     const make = vi.fn(async () => pdf());

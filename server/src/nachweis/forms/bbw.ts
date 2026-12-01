@@ -48,7 +48,8 @@ function rowValues(r: NachweisRow | undefined): ControlValue[] {
     { checked: false }, { checked: false }, { checked: false }, { checked: false }, { lines: [] }, { lines: [] },
   ];
   if (!r) return v;
-  v[C.foundBox] = { checked: !r.initiative };
+  // The "Datum" box says the date beside it is when the offer was found: no date known (vacancy deleted) → no tick.
+  v[C.foundBox] = { checked: !r.initiative && r.foundAt !== '' };
   v[C.found] = { date: r.initiative ? '' : r.foundAt };
   v[C.initiative] = { checked: r.initiative };
   v[C.position] = { lines: [r.position] };
