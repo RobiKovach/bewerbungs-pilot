@@ -673,6 +673,16 @@ test('0.16.0: short welcome steps, then three offers prepared as a batch and rev
     expect(offline).toBe(1);
     await p.getByRole('button', { name: 'Done' }).click();
     await expect(p.getByRole('heading', { name: 'Job offers', level: 1 })).toBeVisible();
+
+    // 0.17.0: the removed favourite shows the yellow block; "Hide all" hides it.
+    await p.getByRole('tab', { name: /^Favourites/ }).click();
+    const block = p.getByRole('region', { name: 'Favourites removed from the job site: 1' });
+    await expect(block).toBeVisible();
+    await expect(block.getByText('(probably)')).toBeVisible();
+    await block.getByRole('button', { name: 'Hide all (1)' }).click();
+    await expect(p.getByRole('region', { name: /removed from the job site/ })).toHaveCount(0);
+    const hidden = await p.evaluate(async () => ((await (await fetch('/api/vacancies')).json()) as { vacancies: { offline?: boolean; status: string }[] }).vacancies.filter((v) => v.offline).map((v) => v.status));
+    expect(hidden).toEqual(['hidden']);
   } finally {
     try { await visitor?.close(); } catch { /* the context is gone anyway */ }
     await second?.stop();

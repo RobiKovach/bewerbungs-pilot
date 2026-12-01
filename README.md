@@ -77,6 +77,24 @@ project's GitHub Releases, checks its checksum (published in `version.json`), sa
 version and restarts. If anything fails, the old version keeps working and you are told why. If you have 0.12.0 or
 older, install 0.12.1 by hand once (download it from the banner or the Releases page); after that updates are one click.
 
+### What's new in 0.17.0
+
+- **Offers that are gone are pointed out.** When favourites have been removed from the job site, a yellow block above
+  your favourites lists them with **Hide all** (one **Undo** brings them back). Each such card says so and offers
+  **Hide** or **Keep**. Offers you already applied to are never offered for hiding. Favourites you added by link are
+  checked after each search too (at most 10 at a time); for those the app only says "it looks like it was removed —
+  check the link", it never hides anything by itself.
+- **Contacts without pressing anything.** When you add an offer to your favourites, the app researches the company in
+  the background: it finds the company website and reads its Impressum and contact pages, and fills empty contact
+  fields (marked "found automatically — check"). Company websites are now also found from the first word of the name
+  (secunet.com for "secunet Security Networks AG"), and accepted only when the site's own Impressum names the company.
+  You can switch this off in **Settings → Company research** (it is one request to your AI helper per offer).
+  **Find contact** with the security check of the Federal Employment Agency is needed only where the company website
+  gave nothing — the card then says "No contact was found on the company website."
+- Favourites whose research found no website before are researched once more after the update.
+- Bewerbungsnachweis: marking exported applications is all or nothing; the file name you chose is remembered; the
+  dialog can be closed with Escape; small fixes in the forms and the profile section.
+
 ### What's new in 0.16.0
 
 - **A shorter start.** Upload your CV, look at one screen "Is this right?" with everything the AI helper read (change
