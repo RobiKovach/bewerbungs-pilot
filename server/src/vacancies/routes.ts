@@ -196,6 +196,15 @@ export async function registerVacancyRoutes(app: FastifyInstance, d: VacancyRout
     return view(saved);
   });
 
+  // "Keep" on a removed favourite (0.17.0): the warning goes for this card; it comes back only if the offer is
+  // removed again after being online.
+  app.post('/api/vacancies/:id/offline-keep', { schema: { params: idParams } }, async (req) => {
+    const { id } = req.params as { id: string };
+    const v = d.store.require(id);
+    if (!v.offline) throw new AppError('CONFLICT', 'the offer is not marked as removed');
+    return view(d.store.update(id, (x) => { x.offlineKept = true; }));
+  });
+
   app.post('/api/vacancies/:id/score', { schema: { params: idParams } }, async (req, reply) => {
     const { id } = req.params as { id: string };
     const v = d.store.require(id);

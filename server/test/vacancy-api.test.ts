@@ -219,3 +219,18 @@ describe('research when an offer becomes a favourite (0.17.0)', () => {
     expect(res.json().vacancies.researchFavorites).toBe(false);
   });
 });
+
+describe('offline-keep (0.17.0)', () => {
+  it('sets offlineKept on a removed card; 409 on an online card; 404 for an unknown id', async () => {
+    const ctx = await makeApp();
+    ctx.vacancyStore.add({ ...vacancy({ id: 'gone', status: 'favorite' }), offline: true, offlineHow: 'board' }, 'T');
+    ctx.vacancyStore.add(vacancy({ id: 'live', status: 'favorite' }), 'T');
+    const ok = await post(ctx, '/api/vacancies/gone/offline-keep');
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().vacancy).toMatchObject({ offline: true, offlineKept: true });
+    expect(ctx.vacancyStore.get('gone')!.offlineKept).toBe(true);
+    const live = await post(ctx, '/api/vacancies/live/offline-keep');
+    expect([live.statusCode, live.json().error.code]).toEqual([409, 'CONFLICT']);
+    expect((await post(ctx, '/api/vacancies/nope/offline-keep')).statusCode).toBe(404);
+  });
+});

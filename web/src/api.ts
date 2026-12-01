@@ -199,6 +199,8 @@ export const api = {
   refreshVacancyText: (id: string, signal?: AbortSignal) => request<VacancyView>('POST', `/api/vacancies/${encodeURIComponent(id)}/text/refresh`, {}, signal),
   setVacancyStatus: (id: string, status: 'new' | 'favorite' | 'hidden', signal?: AbortSignal) =>
     request<VacancyView>('POST', `/api/vacancies/${encodeURIComponent(id)}/status`, { status }, signal),
+  /** "Keep" on a favourite removed from the board (0.17.0): no warning for it any more. */
+  keepOfflineVacancy: (id: string) => request<VacancyView>('POST', `/api/vacancies/${encodeURIComponent(id)}/offline-keep`, {}),
   scoreVacancy: (id: string, signal?: AbortSignal) => request<VacancyView>('POST', `/api/vacancies/${encodeURIComponent(id)}/score`, {}, signal),
   editVacancy: (id: string, edit: ManualEdit) => request<VacancyView>('PATCH', `/api/vacancies/${encodeURIComponent(id)}`, edit),
   addManualVacancy: (input: ManualInput, signal?: AbortSignal) => request<ManualAddView>('POST', '/api/vacancies/manual', input, signal),
