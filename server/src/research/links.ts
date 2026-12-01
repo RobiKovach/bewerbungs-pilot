@@ -183,6 +183,7 @@ function shortCore(company: string): string {
 export function guessSlugs(company: string): string[] {
   const full = companySlugs(company);
   if (full.length === 0) return [];
+  const first = firstWordSlug(company);
   const short = shortCore(company);
   const shortSlugs = short ? slugsOfCore(short) : [];
   // slugsOfCore gives hyphenated, joined[, und]: reversed, the "und" or joined form comes first.
@@ -191,7 +192,27 @@ export function guessSlugs(company: string): string[] {
   for (let i = 0; i < Math.max(full.length, best.length); i += 1) {
     for (const s of [full[i], best[i]]) if (s && !out.includes(s)) out.push(s);
   }
+  if (first && !out.includes(first)) out.push(first);
   return out;
+}
+
+/** Words that never stand for a company on their own (0.17.0): "Deutsche Telekom MMS" is not deutsche.de. */
+const GENERIC_FIRST = new Set([
+  'deutsche', 'das', 'die', 'der', 'neue', 'erste', 'first', 'the', 'data', 'digital', 'software', 'media', 'team',
+  'global', 'smart', 'best',
+]);
+
+/**
+ * The first word of a multi-word name as a domain guess (0.17.0): "secunet Security Networks AG" → secunet
+ * (secunet.com). '' for a one-word name, a word shorter than 4 letters, a descriptor or a generic word. A site from this
+ * guess is accepted only when its Impressum names the whole company (collect).
+ */
+export function firstWordSlug(company: string): string {
+  const core = coreName(company).replace(/[äöüß]/g, (c) => UMLAUTS[c] ?? c);
+  const words = wordsOf(core);
+  const first = words[0] ?? '';
+  if (words.length < 2 || first.length < 4 || DESCRIPTORS.has(first) || GENERIC_FIRST.has(first) || GENERIC_NAMES.has(first)) return '';
+  return first;
 }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -281,7 +302,11 @@ export function unknownPage(pageUrl: string, company: string): boolean {
  * Impressum (final review I1). `false` for the pasted page when its host holds the name and for a linked or e-mail
  * site whose host holds a slug of the company name.
  */
-export interface WebsiteCandidate { url: string; nameCheck: boolean }
+export interface WebsiteCandidate {
+  url: string; nameCheck: boolean;
+  /** A guess from the first word of the name only (0.17.0): its Impressum must name the whole company. */
+  viaFirstWord?: true;
+}
 
 /**
  * Where the company's own site may be, best first (spec 4.2 step 2): linked or e-mail sites whose host contains a
@@ -329,11 +354,16 @@ export function websiteCandidates(input: {
     ...(page && !pageIsListing && !isIgnored(pageHost) ? [{ url: originOf(page), nameCheck: !pageTrusted }] : []),
     ...found.filter((f) => !hasSlug(f.host)).map((f) => ({ url: f.url, nameCheck: true })),
   ];
-  const guessed = guessSlugs(input.company);
+  const first = firstWordSlug(input.company);
+  const guessed = guessSlugs(input.company).filter((s) => s !== first);
   const guesses: WebsiteCandidate[] = [
     ...guessed.map((s) => ({ url: `https://www.${s}.de`, nameCheck: true })),
     ...guessed.map((s) => ({ url: `https://www.${s}.com`, nameCheck: true })),
   ];
+  // The first-word guesses last, but with places of their own: whole-name guesses must not push them out.
+  const firstWord: WebsiteCandidate[] = first
+    ? ['de', 'com'].map((tld) => ({ url: `https://www.${first}.${tld}`, nameCheck: true, viaFirstWord: true as const }))
+    : [];
 
   const out: WebsiteCandidate[] = [];
   const seen = new Set<string>();
@@ -346,8 +376,9 @@ export function websiteCandidates(input: {
       out.push(c);
     }
   };
-  take(ordered, MAX_CANDIDATES - Math.min(GUESS_SLOTS, guesses.length));
-  take(guesses, MAX_CANDIDATES);
+  take(ordered, MAX_CANDIDATES - Math.min(GUESS_SLOTS, guesses.length + firstWord.length));
+  take(guesses, MAX_CANDIDATES - firstWord.length);
+  take(firstWord, MAX_CANDIDATES);
   take(ordered, MAX_CANDIDATES);
   return out;
 }

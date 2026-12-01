@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  companySlugs, isApplyService, isBoard, isIgnored, nameOnPage, nextPages, pageKind, siteOf, websiteCandidates,
+  companySlugs, firstWordSlug, guessSlugs, isApplyService, isBoard, isIgnored, nameOnPage, nextPages, pageKind, siteOf, websiteCandidates,
 } from '../src/research/links.js';
 
 const link = (text: string, href: string) => ({ text, href });
@@ -222,5 +222,23 @@ describe('research links: next pages', () => {
       link('Datenschutz', 'https://www.symate.de/datenschutz#bewerbung'),
     ], new Set());
     expect(pages).toEqual([]);
+  });
+});
+
+describe('research links: first-word guesses (0.17.0)', () => {
+  it('first word of a multi-word name is a last guess', () => {
+    expect(guessSlugs('secunet Security Networks AG').at(-1)).toBe('secunet');
+    expect(firstWordSlug('Robotron Datenbank-Software GmbH')).toBe('robotron');
+    expect(firstWordSlug('Strucnamics Engineering GmbH')).toBe('strucnamics');
+  });
+  it('no first-word guess for one-word names, short words or generic words', () => {
+    for (const n of ['iSAX GmbH', 'ANG GmbH', 'Deutsche Telekom MMS GmbH', 'Data Solutions Müller GmbH', 'Die Software AG', 'ABC Consulting GmbH']) expect(firstWordSlug(n)).toBe('');
+  });
+  it('first-word candidates get a place even when the whole-name slugs fill the guess slots', () => {
+    const c = websiteCandidates({ pageUrl: '', links: [], emails: [], company: 'secunet Security Networks AG', pageFromEmployer: false });
+    const urls = c.map((x) => x.url);
+    expect(urls).toContain('https://www.secunet.de');
+    expect(urls).toContain('https://www.secunet.com');
+    expect(c.filter((x) => x.viaFirstWord).every((x) => x.nameCheck)).toBe(true);
   });
 });

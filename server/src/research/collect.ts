@@ -85,8 +85,11 @@ export async function collect(input: CollectInput, mode: CollectMode, deps: Coll
 
   const canOpen = () => !outOfTime && attempts < MAX_PAGES && deps.now().getTime() < deadline;
 
-  /** Opens one page; null when it cannot be read (skipped) or the budget is spent. */
-  const open = async (url: string, kind: PageKind): Promise<FoundPage | null> => {
+  /**
+   * Opens one page; null when it cannot be read (skipped) or the budget is spent. `guess`: a guessed address that does
+   * not open (no such site) costs no page from the budget — the time budget still bounds it (0.17.0).
+   */
+  const open = async (url: string, kind: PageKind, guess = false): Promise<FoundPage | null> => {
     if (signal.aborted) throw cancelled();
     if (!session || !canOpen() || opened.has(url)) return null;
     opened.add(url);
@@ -104,6 +107,7 @@ export async function collect(input: CollectInput, mode: CollectMode, deps: Coll
         if (err.code === 'LLM_CANCELLED' || err.code === 'BROWSER_MISSING') throw err;
         if (err.reason === 'pageUnreadable' && err.detailsForLog.endsWith('timeout')) outOfTime = true;
       }
+      if (guess) attempts -= 1;
       return null;
     }
   };
@@ -156,14 +160,15 @@ export async function collect(input: CollectInput, mode: CollectMode, deps: Coll
           for (const p of [imp, home]) if (p) pages.splice(pages.indexOf(p), 1);
           continue;
         }
-        const home = await open(c.url, 'home');
+        const home = await open(c.url, 'home', c.nameCheck);
         // Redirected to a board, a social network or an applicant system: that is nobody's own site (0.13.2).
         if (home && !ownSiteHost(home.url)) { pages.splice(pages.indexOf(home), 1); continue; }
         // The site is where the home page landed: a guess may redirect (www.isax.de → www.isax.com, Ruling R46).
         const landed = home ? new URL(home.url).origin : c.url;
         if (!c.nameCheck || (home && nameOnPage(input.company, home.text))) { website = landed; break; }
-        // A one-word name ("iSAX") on a home page without legal form: the site's own Impressum may confirm it (R43).
-        const imprint = home && oneWordNameShown(input.company, home.text)
+        // A one-word name ("iSAX") on a home page without legal form, or a guess from the first word of the name
+        // (secunet.com for "secunet Security Networks AG", 0.17.0): the site's own Impressum may confirm it (R43).
+        const imprint = home && (c.viaFirstWord === true || oneWordNameShown(input.company, home.text))
           ? nextPages(landed, home.links, opened).find((n) => n.kind === 'impressum') : undefined;
         const imp = imprint ? await open(imprint.url, 'impressum') : null;
         if (home && imp && nameOnPage(input.company, imp.text)) { website = landed; break; }

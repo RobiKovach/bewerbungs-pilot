@@ -243,3 +243,34 @@ describe('research collect — fix round 1', () => {
     expect(f.opened).toEqual(['https://www.symate.de/stellen/1', 'https://www.symate.de/impressum-alt']);
   });
 });
+
+describe('research collect: first-word site (0.17.0)', () => {
+  const aa = (company: string) => input({ vacancyUrl: '', skipVacancyPage: true, company });
+  const run = async (site: Site, company: string) => {
+    const f = fakeReader(site);
+    return collect(aa(company), 'contact', { reader: f.reader, fetchNews: noNews, now: f.clock }, new AbortController().signal);
+  };
+  it('a first-word site whose Impressum names the company is the website', async () => {
+    const out = await run({
+      'https://www.secunet.com': page('https://www.secunet.com/', 'secunet – IT-Sicherheit für Behörden', [['Impressum', 'https://www.secunet.com/impressum']]),
+      'https://www.secunet.com/impressum': page('https://www.secunet.com/impressum',
+        'Impressum\nsecunet Security Networks AG\nKurfürstenstraße 58\n45138 Essen\nE-Mail: info@secunet.com', [['E-Mail', 'mailto:info@secunet.com']]),
+    }, 'secunet Security Networks AG');
+    expect(out.website).toBe('https://www.secunet.com');
+    expect(out.contact.email).toBe('info@secunet.com');
+  });
+  it('a first-word site whose Impressum names another company is rejected', async () => {
+    const out = await run({
+      'https://www.robotron.de': page('https://www.robotron.de/', 'Robotron – Willkommen', [['Impressum', 'https://www.robotron.de/impressum']]),
+      'https://www.robotron.de/impressum': page('https://www.robotron.de/impressum',
+        'Impressum\nRobotron Schwerin GmbH\n19061 Schwerin\nE-Mail: info@robotron.de', [['E-Mail', 'mailto:info@robotron.de']]),
+    }, 'Robotron Datenbank-Software GmbH');
+    expect(out.website).toBe('');
+    expect(out.contact.email).toBe('');
+    expect(out.pages).toEqual([]);
+  });
+  it('a first-word home page with only the first word and no Impressum link is not enough', async () => {
+    const out = await run({ 'https://www.robotron.de': page('https://www.robotron.de/', 'Robotron – Willkommen') }, 'Robotron Datenbank-Software GmbH');
+    expect(out.website).toBe('');
+  });
+});
