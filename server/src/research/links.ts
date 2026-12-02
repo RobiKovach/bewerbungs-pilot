@@ -200,6 +200,12 @@ export function guessSlugs(company: string): string[] {
 const GENERIC_FIRST = new Set([
   'deutsche', 'das', 'die', 'der', 'neue', 'erste', 'first', 'the', 'data', 'digital', 'software', 'media', 'team',
   'global', 'smart', 'best',
+  // 0.17.1 (M8): kinds of place, public bodies and city or region adjectives ("Stadt Dresden", "Dresdner Verkehrsbetriebe").
+  'stadt', 'stadtwerke', 'landeshauptstadt', 'landkreis', 'landratsamt', 'gemeinde', 'hochschule', 'universitaet',
+  'fachhochschule', 'klinikum', 'klinik', 'praxis', 'autohaus', 'kanzlei', 'hotel', 'institut', 'zentrum', 'verein',
+  'verband', 'stiftung', 'evangelische', 'katholische', 'allgemeine', 'internationale', 'europa', 'euro', 'dresdner',
+  'leipziger', 'berliner', 'hamburger', 'muenchner', 'koelner', 'saechsische', 'bayerische', 'norddeutsche',
+  'sueddeutsche', 'mitteldeutsche', 'ostdeutsche', 'westdeutsche',
 ]);
 
 /**

@@ -234,6 +234,8 @@ describe('research links: first-word guesses (0.17.0)', () => {
   });
   it('no first-word guess for one-word names, short words or generic words', () => {
     for (const n of ['iSAX GmbH', 'ANG GmbH', 'Deutsche Telekom MMS GmbH', 'Data Solutions Müller GmbH', 'Die Software AG', 'ABC Consulting GmbH']) expect(firstWordSlug(n)).toBe('');
+    // 0.17.1 M8: places, public bodies and city adjectives.
+    for (const n of ['Stadt Dresden', 'Hochschule Mittweida', 'Autohaus Müller GmbH', 'Kanzlei Schmidt & Partner', 'Dresdner Verkehrsbetriebe AG', 'Sächsische Aufbaubank', 'Universität Leipzig']) expect(firstWordSlug(n)).toBe('');
   });
   it('first-word candidates get a place even when the whole-name slugs fill the guess slots', () => {
     const c = websiteCandidates({ pageUrl: '', links: [], emails: [], company: 'secunet Security Networks AG', pageFromEmployer: false });
