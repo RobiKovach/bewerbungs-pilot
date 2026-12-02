@@ -75,7 +75,9 @@ test('welcome steps: AI helper, profile from a CV, stories, a document and the m
 
   // Profile from the CV, every section confirmed.
   await page.locator('input[type=file]').first().setInputFiles(fixture('cv.pdf'));
-  await expect(page.getByRole('heading', { name: 'Check your details' })).toBeVisible();
+  // The first CV read is the cold start of the whole run (PDF text, first AI call): on a busy GitHub runner it has taken
+  // over 15 s (CI #144 and the version.json pushes of 0.16.0/0.16.1), so this one step gets more time.
+  await expect(page.getByRole('heading', { name: 'Check your details' })).toBeVisible({ timeout: 60_000 });
   const confirm = page.getByRole('button', { name: 'All correct' });
   await expect(confirm.first()).toBeVisible();
   const sections = await confirm.count();
