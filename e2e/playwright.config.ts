@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 // One run of the whole app (spec 0.9.0, 3.5): built server + web, scripted AI, mail to files, installed Edge.
 export default defineConfig({
   testDir: '.',
+  // The guide's screenshots run on their own (npm run screenshots:guide, 0.18.0).
+  testIgnore: ['guide/**'],
   outputDir: '.out/results',
   globalSetup: './global-setup.ts',
   fullyParallel: false,

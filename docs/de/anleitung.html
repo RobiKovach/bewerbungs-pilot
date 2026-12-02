@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BewerbungsPilot — Anleitung Schritt für Schritt</title>
+  <meta name="description" content="So installieren und benutzen Sie BewerbungsPilot: Schritt für Schritt, mit Bildern, vom Herunterladen bis zur ersten Bewerbung.">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .step { margin-top: 40px; }
+    .step h2 { margin-top: 0; }
+    .step-nr { display: inline-block; min-width: 2em; padding: 2px 10px; margin-right: 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; text-align: center; }
+    .tip { border-left: 4px solid var(--accent); padding: 8px 14px; margin: 12px 0; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .toc li { margin-bottom: 4px; }
+    @media print { .step { break-inside: avoid; } nav { display: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <nav><a href="../">Startseite (Englisch)</a><a href="../privacy.html">Datenschutz (Englisch)</a></nav>
+    <h1>BewerbungsPilot — Anleitung</h1>
+    <p class="lead">Schritt für Schritt, vom Herunterladen bis zu Ihrer ersten Bewerbung. Mit einem Bild zu jedem Schritt.</p>
+  </header>
+
+  <p>
+    BewerbungsPilot ist ein kostenloses Programm für Ihren Windows-Computer. Es sucht passende Stellenangebote,
+    schreibt mit Hilfe von ChatGPT ein Anschreiben und einen Lebenslauf und schickt Ihre Bewerbung von Ihrer eigenen
+    E-Mail-Adresse. Ihre Daten bleiben auf Ihrem Computer.
+  </p>
+  <p>Was rot umrandet ist, klicken Sie an. Sie können diese Seite auch ausdrucken.</p>
+
+  <ol class="toc">
+    <li><a href="#brauchen">Was Sie brauchen</a></li>
+    <li><a href="#herunterladen">Herunterladen</a></li>
+    <li><a href="#entpacken">Entpacken</a></li>
+    <li><a href="#installieren">Installieren</a></li>
+    <li><a href="#oeffnen">Öffnen</a></li>
+    <li><a href="#chatgpt">ChatGPT verbinden</a></li>
+    <li><a href="#lebenslauf">Lebenslauf hochladen</a></li>
+    <li><a href="#email">E-Mail verbinden</a></li>
+    <li><a href="#bewerbung">Ihre erste Bewerbung</a></li>
+    <li><a href="#probleme">Wenn etwas nicht klappt</a></li>
+    <li><a href="#claude">Wenn Sie Claude haben</a></li>
+  </ol>
+
+  <section class="step" id="brauchen">
+    <h2><span class="step-nr">1</span>Was Sie brauchen</h2>
+    <ul>
+      <li>Einen Computer mit <strong>Windows 10 oder 11</strong> und Internet.</li>
+      <li>Eine <strong>E-Mail-Adresse</strong> (zum Beispiel Gmail, GMX oder WEB.DE).</li>
+      <li>Ihren <strong>Lebenslauf</strong> als PDF- oder Word-Datei. Ohne Lebenslauf geht es auch, dann fragt das Programm mehr.</li>
+      <li>Etwa <strong>30 Minuten</strong> Zeit.</li>
+    </ul>
+    <p>Sie müssen nichts bezahlen.</p>
+  </section>
+
+  <section class="step" id="herunterladen">
+    <h2><span class="step-nr">2</span>Herunterladen</h2>
+    <p>
+      Öffnen Sie die <a href="https://github.com/RobiKovach/bewerbungs-pilot/releases/latest">Download-Seite</a>.
+      Scrollen Sie nach unten zu <strong>Assets</strong> und klicken Sie auf die Datei
+      <strong>BewerbungsPilot-v….zip</strong>. Nicht auf „Source code“ klicken.
+    </p>
+    <figure><img src="img/02-download.png" alt="Download-Seite: unter Assets ist die Datei BewerbungsPilot-v….zip rot umrandet"></figure>
+    <p>Die Datei landet in Ihrem Ordner <strong>Downloads</strong>.</p>
+  </section>
+
+  <section class="step" id="entpacken">
+    <h2><span class="step-nr">3</span>Entpacken</h2>
+    <p>
+      Öffnen Sie den Ordner <strong>Downloads</strong>. Klicken Sie mit der <strong>rechten</strong> Maustaste auf die
+      Datei und wählen Sie <strong>Alle extrahieren…</strong>. Dann klicken Sie auf <strong>Extrahieren</strong>.
+    </p>
+    <figure><img src="img/03-entpacken.png" alt="Rechtsklick auf die ZIP-Datei, im Menü ist „Alle extrahieren…“ rot umrandet"></figure>
+    <p>Es öffnet sich ein neuer Ordner mit dem Namen <strong>BewerbungsPilot-v…</strong>.</p>
+  </section>
+
+  <section class="step" id="installieren">
+    <h2><span class="step-nr">4</span>Installieren</h2>
+    <p>Klicken Sie im neuen Ordner zweimal auf <strong>install.bat</strong>.</p>
+    <p>
+      Windows zeigt vielleicht ein blaues Fenster: <strong>„Der Computer wurde durch Windows geschützt“</strong>.
+      Das kommt bei kleinen, neuen Programmen ohne teures Zertifikat. Klicken Sie auf
+      <strong>Weitere Informationen</strong> und dann auf <strong>Trotzdem ausführen</strong>.
+    </p>
+    <figure><img src="img/04-smartscreen.png" alt="Blaues Windows-Fenster: „Weitere Informationen“ und danach „Trotzdem ausführen“ sind rot umrandet"></figure>
+    <p>
+      Jetzt öffnet sich ein schwarzes Fenster. Es richtet alles ein. Das dauert ein paar Minuten.
+      Sie müssen nichts tippen. Am Ende schließt es sich von selbst.
+    </p>
+    <figure><img src="img/04-installer.png" alt="Schwarzes Fenster der Installation, das von selbst arbeitet"></figure>
+  </section>
+
+  <section class="step" id="oeffnen">
+    <h2><span class="step-nr">5</span>Öffnen</h2>
+    <p>
+      Auf Ihrem Desktop ist jetzt das Symbol <strong>BewerbungsPilot</strong>. Klicken Sie zweimal darauf.
+      Das Programm öffnet sich in Ihrem Internet-Browser (zum Beispiel Edge oder Chrome). Es läuft trotzdem nur auf
+      Ihrem Computer.
+    </p>
+    <p>Klicken Sie auf <strong>Weiter</strong>.</p>
+    <figure><img src="img/05-oeffnen.png" alt="Begrüßung im Programm, die Schaltfläche „Weiter“ ist rot umrandet"></figure>
+  </section>
+
+  <section class="step" id="chatgpt">
+    <h2><span class="step-nr">6</span>ChatGPT verbinden</h2>
+    <p>
+      BewerbungsPilot schreibt Ihre Unterlagen mit ChatGPT. Dafür brauchen Sie ein <strong>kostenloses ChatGPT-Konto</strong>.
+      Wenn Sie noch keins haben: Öffnen Sie <a href="https://chatgpt.com">chatgpt.com</a>, klicken Sie auf
+      <strong>Registrieren</strong> und folgen Sie den Schritten (E-Mail-Adresse, Passwort, Bestätigungs-E-Mail).
+    </p>
+    <figure><img src="img/06-chatgpt-konto.png" alt="Die Seite chatgpt.com, die Schaltfläche „Registrieren“ ist rot umrandet"></figure>
+    <p>Zurück im Programm: Klicken Sie bei <strong>ChatGPT</strong> auf <strong>Auswählen</strong>.</p>
+    <figure><img src="img/06-chatgpt-waehlen.png" alt="Zwei Karten Claude und ChatGPT, bei ChatGPT ist „Auswählen“ rot umrandet"></figure>
+    <p>Klicken Sie auf <strong>Installieren</strong> und warten Sie, bis es fertig ist (ein paar Minuten).</p>
+    <figure><img src="img/06-chatgpt-installieren.png" alt="Bei ChatGPT ist die Schaltfläche „Installieren“ rot umrandet"></figure>
+    <p>
+      Klicken Sie auf <strong>Anmeldefenster öffnen</strong>. Im Browser öffnet sich die Anmeldung von ChatGPT.
+      Melden Sie sich mit Ihrem ChatGPT-Konto an. Danach kommen Sie zurück und klicken auf <strong>Erneut prüfen</strong>.
+    </p>
+    <figure><img src="img/06-chatgpt-anmelden.png" alt="Bei ChatGPT ist die Schaltfläche „Anmeldefenster öffnen“ rot umrandet"></figure>
+    <p class="tip">
+      Das kostenlose ChatGPT hat ein Tageslimit. Wenn das Programm <strong>„Limit erreicht“</strong> meldet,
+      warten Sie ein paar Stunden und machen dann weiter. Es geht nichts verloren.
+    </p>
+  </section>
+
+  <section class="step" id="lebenslauf">
+    <h2><span class="step-nr">7</span>Lebenslauf hochladen</h2>
+    <p>Klicken Sie auf <strong>Lebenslauf hochladen</strong> und wählen Sie Ihre Datei aus.</p>
+    <figure><img src="img/07-lebenslauf.png" alt="Schritt „Ihr Lebenslauf“, die Schaltfläche zum Hochladen ist rot umrandet"></figure>
+    <p>
+      ChatGPT liest Ihren Lebenslauf. Danach zeigt das Programm, was es verstanden hat. Lesen Sie es kurz durch.
+      Wenn alles stimmt, klicken Sie auf <strong>Alles richtig</strong>. Etwas Falsches können Sie gleich hier ändern.
+    </p>
+    <figure><img src="img/07-alles-richtig.png" alt="Seite „Stimmt das?“ mit den gelesenen Angaben, „Alles richtig“ ist rot umrandet"></figure>
+    <p>
+      Dann fragt das Programm nach einer kleinen Geschichte aus Ihrem Berufsleben, zum Beispiel ein Projekt,
+      auf das Sie stolz sind. Schreiben Sie ein paar Sätze und klicken Sie auf <strong>Daraus eine Geschichte machen</strong>.
+      Daraus entstehen später gute Anschreiben.
+    </p>
+    <figure><img src="img/07-geschichte.png" alt="Frage nach einer Geschichte mit Textfeld, „Daraus eine Geschichte machen“ ist rot umrandet"></figure>
+  </section>
+
+  <section class="step" id="email">
+    <h2><span class="step-nr">8</span>E-Mail verbinden</h2>
+    <p>
+      Das Programm fragt nach Ihrer E-Mail, wenn Sie zum ersten Mal eine Bewerbung senden (Schritt 9).
+      Geben Sie Ihre E-Mail-Adresse ein und klicken Sie auf <strong>Weiter</strong>.
+    </p>
+    <figure><img src="img/08-email.png" alt="Rechts das Fenster zum Verbinden der E-Mail, das Feld „Ihre E-Mail-Adresse“ ist rot umrandet"></figure>
+    <p>
+      <strong>Gmail:</strong> Das Programm zeigt dann <strong>Mit Google anmelden</strong>. Klicken Sie darauf. Google zeigt eine Warnung,
+      weil das Programm neu ist. Klicken Sie auf <strong>Erweitert</strong> und dann auf
+      <strong>Zu BewerbungsPilot wechseln</strong>. Setzen Sie das Häkchen bei „E-Mails senden“.
+    </p>
+    <figure><img src="img/08-google-warnung.png" alt="Google-Warnung, „Erweitert“ und „Zu BewerbungsPilot wechseln“ sind rot umrandet"></figure>
+    <p>
+      <strong>GMX, WEB.DE, T-Online und andere:</strong> Geben Sie Ihre E-Mail-Adresse ein. Das Programm zeigt Ihnen
+      dann in 3 Schritten, wie Sie bei Ihrem Anbieter ein <strong>App-Passwort</strong> bekommen. Das ist ein
+      eigenes Passwort nur für BewerbungsPilot, nicht Ihr normales Passwort.
+    </p>
+  </section>
+
+  <section class="step" id="bewerbung">
+    <h2><span class="step-nr">9</span>Ihre erste Bewerbung</h2>
+    <p>
+      Auf der Seite <strong>Stellenangebote</strong> klicken Sie auf <strong>Jetzt suchen</strong>.
+      Das Programm sucht bei der Bundesagentur für Arbeit und gibt jedem Angebot eine Zahl von 0 bis 100:
+      Je höher, desto besser passt es zu Ihnen.
+    </p>
+    <figure><img src="img/09-suche.png" alt="Seite Stellenangebote, „Jetzt suchen“ ist rot umrandet"></figure>
+    <p>
+      Setzen Sie ein Häkchen bei den Angeboten, die Ihnen gefallen. Klicken Sie dann auf
+      <strong>Bewerbungen vorbereiten</strong>. Das Programm schreibt für jedes Angebot ein Anschreiben und einen
+      Lebenslauf.
+    </p>
+    <figure><img src="img/09-vorbereiten.png" alt="Zwei Angebote mit Häkchen, „Bewerbungen vorbereiten“ ist rot umrandet"></figure>
+    <p>
+      Wenn alles fertig ist, klicken Sie auf <strong>Jetzt ansehen</strong>. Lesen Sie jede Bewerbung durch.
+      Passt sie, klicken Sie auf <strong>Senden</strong>. Wenn nicht, auf <strong>Überspringen</strong>.
+    </p>
+    <figure><img src="img/09-senden.png" alt="Eine fertige Bewerbung mit Anschreiben, „Senden“ ist rot umrandet"></figure>
+    <p class="tip">Nichts wird ohne Ihren Klick auf „Senden“ verschickt.</p>
+  </section>
+
+  <section class="step" id="probleme">
+    <h2><span class="step-nr">10</span>Wenn etwas nicht klappt</h2>
+    <p>
+      Unter jeder Fehlermeldung steht <strong>Problem melden</strong>. Klicken Sie darauf, schreiben Sie kurz, was Sie
+      gemacht haben, und klicken Sie auf <strong>Senden</strong>. Mit dem Häkchen „Technische Angaben mitsenden“ sieht
+      der Entwickler, was schiefging. Persönliche Daten sind darin nicht enthalten.
+    </p>
+    <figure><img src="img/10-problem-melden.png" alt="Eine Fehlermeldung, darunter ist „Problem melden“ rot umrandet"></figure>
+    <figure><img src="img/10-problem-fenster.png" alt="Fenster „Feedback senden“ mit dem Häkchen „Technische Angaben mitsenden“"></figure>
+    <h3>Häufige Fragen</h3>
+    <p><strong>Windows lässt install.bat nicht starten.</strong> Siehe Schritt 4: „Weitere Informationen“ → „Trotzdem ausführen“.</p>
+    <p>
+      <strong>Die Installation bricht mit einer Meldung über ein Zertifikat ab.</strong> Ein Virenschutz oder ein Firmennetz
+      prüft Ihre Internetverbindung. Laden Sie die neueste Version herunter (sie kommt damit zurecht) oder fragen Sie
+      jemanden, der Ihr Netz kennt.
+    </p>
+    <p><strong>„Limit erreicht“.</strong> Das kostenlose ChatGPT hat ein Tageslimit. Warten Sie ein paar Stunden.</p>
+  </section>
+
+  <section class="step" id="claude">
+    <h2><span class="step-nr">11</span>Wenn Sie Claude haben</h2>
+    <p>
+      Wenn Sie ein bezahltes Claude-Abo (Pro oder Max) haben, wählen Sie in Schritt 6 <strong>Claude</strong> statt ChatGPT.
+      Alles andere ist gleich. Sie können den Assistenten später unter <strong>Einstellungen</strong> wechseln.
+    </p>
+  </section>
+
+  <footer>
+    BewerbungsPilot ist kostenlos. Die Bilder zeigen die Beispielperson Max Mustermann, keine echten Daten.
+    <a href="../privacy.html">Datenschutz</a> · <a href="https://github.com/RobiKovach/bewerbungs-pilot">Quellcode</a>
+  </footer>
+</main>
+</body>
+</html>
