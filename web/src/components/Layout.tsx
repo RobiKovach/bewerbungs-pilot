@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Route } from '../types';
 import { DemoBanner } from './DemoBanner';
 import { FeedbackButton } from './FeedbackButton';
+import { FeedbackContext, type FeedbackApi, type ProblemSource } from './FeedbackContext';
 import { emptyFeedbackDraft, FeedbackDialog, type FeedbackDraft } from './FeedbackDialog';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { TryDemoButton } from './TryDemoButton';
@@ -18,32 +19,46 @@ export function Layout({ route, onQuit, showNav, demo = false, onLeaveDemo, chil
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Kept here, not in the window: closing and reopening it (or moving to another page) does not lose the typed text.
   const [feedbackDraft, setFeedbackDraft] = useState<FeedbackDraft>(emptyFeedbackDraft);
+  // 0.18.0: every error can open the window ("Report this problem"), also during the welcome steps. Not in the demo.
+  const feedbackApi = useMemo<FeedbackApi | null>(() => (demo ? null : {
+    open(from?: ProblemSource) {
+      if (from) {
+        const line = `${t('feedback.errorLine')} ${from.code}${from.reason ? ` (${from.reason})` : ''}`;
+        // A second error while the window is open keeps the typed text and does not repeat a line already there.
+        setFeedbackDraft((d) => ({ ...d, kind: 'problem', diagnostics: true, text: d.text.includes(line) ? d.text : `${line}\n\n${d.text}` }));
+      }
+      setFeedbackOpen(true);
+    },
+  }), [demo, t]);
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">✈</span>{t('app.name')}</div>
-        {showNav ? (
-          <nav className="nav">
-            {ROUTES.map((r) => (
-              <a key={r} href={r === 'home' ? '#/' : `#/${r}`} className={r === route ? 'active' : undefined} aria-current={r === route ? 'page' : undefined}>
-                {t(`nav.${r}`)}
-              </a>
-            ))}
-          </nav>
-        ) : null}
-        <div className="topbar-actions">
-          {/* After setup the real app keeps offering the demo (during setup it sits on the first step). */}
-          {showNav && !demo ? <TryDemoButton /> : null}
-          {showNav && !demo ? <FeedbackButton open={feedbackOpen} onClick={() => setFeedbackOpen((o) => !o)} /> : null}
-          <LanguageSwitcher />
-          <button type="button" className="btn ghost" onClick={onQuit}>{t('nav.quit')}</button>
-        </div>
-      </header>
-      {demo ? <DemoBanner onLeave={onLeaveDemo ?? onQuit} /> : null}
-      <UpdateBanner />
-      {showNav ? <UsageNotice /> : null}
-      {feedbackOpen && showNav && !demo ? <div className="content"><FeedbackDialog draft={feedbackDraft} onDraft={setFeedbackDraft} onClose={() => setFeedbackOpen(false)} /></div> : null}
-      <main className="content">{children}</main>
-    </div>
+    <FeedbackContext.Provider value={feedbackApi}>
+      <div className="app">
+        <header className="topbar">
+          <div className="brand"><span className="brand-mark" aria-hidden="true">✈</span>{t('app.name')}</div>
+          {showNav ? (
+            <nav className="nav">
+              {ROUTES.map((r) => (
+                <a key={r} href={r === 'home' ? '#/' : `#/${r}`} className={r === route ? 'active' : undefined} aria-current={r === route ? 'page' : undefined}>
+                  {t(`nav.${r}`)}
+                </a>
+              ))}
+            </nav>
+          ) : null}
+          <div className="topbar-actions">
+            {/* After setup the real app keeps offering the demo (during setup it sits on the first step). */}
+            {showNav && !demo ? <TryDemoButton /> : null}
+            {showNav && !demo ? <FeedbackButton open={feedbackOpen} onClick={() => setFeedbackOpen((o) => !o)} /> : null}
+            <LanguageSwitcher />
+            <button type="button" className="btn ghost" onClick={onQuit}>{t('nav.quit')}</button>
+          </div>
+        </header>
+        {demo ? <DemoBanner onLeave={onLeaveDemo ?? onQuit} /> : null}
+        <UpdateBanner />
+        {showNav ? <UsageNotice /> : null}
+        {/* During the welcome steps it opens only from an error: that is where a newcomer gets stuck. */}
+        {feedbackOpen && !demo ? <div className="content"><FeedbackDialog draft={feedbackDraft} onDraft={setFeedbackDraft} onClose={() => setFeedbackOpen(false)} /></div> : null}
+        <main className="content">{children}</main>
+      </div>
+    </FeedbackContext.Provider>
   );
 }

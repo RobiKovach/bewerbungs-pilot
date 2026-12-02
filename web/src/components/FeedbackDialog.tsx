@@ -33,8 +33,26 @@ function useFeedbackCheck(text: string, email: string): PersonalFinding[] {
   return warnings;
 }
 
-export interface FeedbackDraft { kind: 'problem' | 'idea'; text: string; email: string; emailTouched: boolean }
-export const emptyFeedbackDraft: FeedbackDraft = { kind: 'problem', text: '', email: '', emailTouched: false };
+/** `diagnostics`: send the technical data (0.18.0); ticked when the window is opened from an error. */
+export interface FeedbackDraft { kind: 'problem' | 'idea'; text: string; email: string; emailTouched: boolean; diagnostics?: boolean }
+export const emptyFeedbackDraft: FeedbackDraft = { kind: 'problem', text: '', email: '', emailTouched: false, diagnostics: false };
+
+/** "What is sent?": loads exactly the text the server would attach, only when opened. */
+function DiagnosticsPreview() {
+  const { t } = useTranslation();
+  const [text, setText] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = () => {
+    if (text !== null) return;
+    api.feedbackDiagnostics().then((r) => setText(r.text), () => setFailed(true));
+  };
+  return (
+    <details className="diagnostics" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) load(); }}>
+      <summary>{t('feedback.diagnosticsWhat')}</summary>
+      {text !== null ? <pre data-testid="diagnostics-preview">{text}</pre> : <p className="muted">{failed ? t('feedback.diagnosticsFailed') : t('common.loading')}</p>}
+    </details>
+  );
+}
 
 /**
  * Message to the developer: kind, text, the person's address (prefilled from the profile). It shows exactly what goes
@@ -51,6 +69,9 @@ export function FeedbackDialog({ draft, onDraft, onClose }: { draft: FeedbackDra
   const setKind = (k: 'problem' | 'idea') => onDraft({ ...draft, kind: k });
   const setText = (v: string) => onDraft({ ...draft, text: v });
   const setEmail = (v: string) => onDraft({ ...draft, email: v, emailTouched: true });
+  const withDiagnostics = draft.diagnostics === true;
+  const setDiagnostics = (v: boolean) => onDraft({ ...draft, diagnostics: v });
+  const [dropped, setDropped] = useState(false);
   const [version, setVersion] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -83,7 +104,8 @@ export function FeedbackDialog({ draft, onDraft, onClose }: { draft: FeedbackDra
     setBusy(true);
     setError(null);
     try {
-      await api.sendFeedback({ kind, email: mail, text });
+      const res = await api.sendFeedback({ kind, email: mail, text, diagnostics: withDiagnostics });
+      setDropped(res?.diagnostics === 'dropped');
       onDraft(emptyFeedbackDraft);
       setDone(true);
     } catch (err) {
@@ -96,7 +118,7 @@ export function FeedbackDialog({ draft, onDraft, onClose }: { draft: FeedbackDra
   if (done) {
     return (
       <div ref={ref} className="card notice send-dialog" role="dialog" aria-label={t('feedback.title')}>
-        <p className="notice-ok" role="status">{t('feedback.thanks')}</p>
+        <p className="notice-ok" role="status">{dropped ? t('feedback.thanksNoDiagnostics') : t('feedback.thanks')}</p>
         <div className="btn-row"><button type="button" className="btn" onClick={onClose}>{t('feedback.close')}</button></div>
       </div>
     );
@@ -122,8 +144,13 @@ export function FeedbackDialog({ draft, onDraft, onClose }: { draft: FeedbackDra
           onChange={setEmail}
           error={badEmail && (emailTouched || email !== '') ? t('feedback.emailBad') : undefined}
         />
+        <label className="check">
+          <input type="checkbox" checked={withDiagnostics} onChange={(e) => setDiagnostics(e.target.checked)} />{' '}
+          {t('feedback.diagnostics')}
+        </label>
       </fieldset>
-      <p className="muted">{t('feedback.sent', { version })}</p>
+      {withDiagnostics ? <DiagnosticsPreview /> : null}
+      <p className="muted">{t(withDiagnostics ? 'feedback.sentWithDiagnostics' : 'feedback.sent', { version })}</p>
       {error ? <ErrorBanner error={error} /> : null}
       <PersonalDataWarning warnings={warnings} titleKey="feedback.personalTitle" hintKey="feedback.personalHint" />
       <div className="btn-row">

@@ -69,7 +69,7 @@ describe('FeedbackDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Thank you! Your message was sent.')).toBeInTheDocument();
     const call = f.mock.calls.find((c) => c[0] === '/api/feedback')!;
-    expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({ kind: 'idea', email: 'max@example.de', text: 'Please add dark mode' });
+    expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({ kind: 'idea', email: 'max@example.de', text: 'Please add dark mode', diagnostics: false });
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(closed).toBe(true);
   });

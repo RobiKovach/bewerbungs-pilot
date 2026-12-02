@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api';
 import { useOptionalSettings } from '../settings';
 import { reasonParams } from './errorReason';
+import { useFeedback } from './FeedbackContext';
 
 /** Errors that are fixed in Settings → AI helper get a link there (a normal hash link: the unsaved-changes guard applies). */
 const AI_SETTINGS_CODES = new Set(['LLM_NOT_CHOSEN', 'LLM_NOT_INSTALLED', 'LLM_NOT_LOGGED_IN']);
@@ -12,6 +13,7 @@ export const NACHWEIS_PROFILE_HASH = '#/profile/nachweis';
 export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t, i18n } = useTranslation();
   const ctx = useOptionalSettings();
+  const feedback = useFeedback();
   const code = error instanceof ApiError ? error.code : 'UNKNOWN';
   const key = i18n.exists(`errors.${code}.message`) ? code : 'UNKNOWN';
   const details = error instanceof ApiError ? error.details : String(error);
@@ -39,6 +41,10 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
       {showAiLink ? <p><a href={AI_SETTINGS_HASH}>{t('common.openAiSettings')}</a></p> : null}
       {showNachweisLink ? <p><a href={NACHWEIS_PROFILE_HASH}>{t('common.openNachweisProfile')}</a></p> : null}
       {onRetry ? <button type="button" className="btn" onClick={onRetry}>{t('common.retry')}</button> : null}
+      {/* 0.18.0: one click to the developer, with the code and the technical data. Not for a failed report itself. */}
+      {feedback && code !== 'FEEDBACK_FAILED' ? (
+        <p><button type="button" className="btn ghost small" onClick={() => feedback.open({ code, reason })}>{t('feedback.reportProblem')}</button></p>
+      ) : null}
     </div>
   );
 }

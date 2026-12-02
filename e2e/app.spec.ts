@@ -451,6 +451,30 @@ test('feedback goes to the cloud service with exactly the announced fields, and 
   expect(seenResponses.filter((t) => t.includes(body.installId as string))).toHaveLength(0);
 });
 
+test('0.18.0: a report with technical data carries a 7th field and nothing personal', async () => {
+  await page.getByRole('button', { name: 'Feedback' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  await dialog.getByRole('textbox', { name: 'Your message' }).fill('The CV step hangs.');
+  await dialog.getByRole('textbox', { name: 'Your email (for our reply)' }).fill('max.mustermann@example.com');
+  await dialog.getByRole('checkbox', { name: /Include technical data/ }).check();
+  await dialog.getByText('What is sent?').click();
+  const preview = dialog.getByTestId('diagnostics-preview');
+  await expect(preview).toContainText('--- log ---');
+  const shown = await preview.textContent();
+  await dialog.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Thank you! Your message was sent.')).toBeVisible();
+
+  const sent = cloudRequests().filter((r) => r.url === '/v1/feedback');
+  const body = JSON.parse(sent[sent.length - 1].body) as Record<string, string>;
+  expect(Object.keys(body).sort()).toEqual(['diagnostics', 'email', 'installId', 'kind', 'language', 'text', 'version']);
+  expect(body.diagnostics).toBe(shown);
+  // The profile of this run (Max Mustermann, his CV, the job offers) must not show up in the technical data.
+  for (const personal of ['Mustermann', 'max.mustermann', 'Frontend-Entwickler', body.installId, '\\Users\\']) {
+    expect(body.diagnostics).not.toContain(personal);
+  }
+  await page.getByRole('button', { name: 'Close' }).click();
+});
+
 test('the update banner shows a newer version and stays hidden once dismissed', async () => {
   const banner = page.getByText('Version 99.0.0 is available');
   // The server's first check runs a minute after the start, and the page asks only when it loads.
