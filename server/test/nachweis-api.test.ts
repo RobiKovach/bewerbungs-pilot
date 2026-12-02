@@ -191,6 +191,14 @@ describe('build and mark', () => {
     expect([res.statusCode, err(res).code, err(res).reason]).toEqual([409, 'CONFLICT', 'nachweisHistoryFull']);
     expect(ctx.applicationStore.require('a-old').history.some((h) => h.kind === 'nachweis')).toBe(false);
   });
+  it('0.17.1 M9: any other refusal of the mark says nachweisMarkFailed, never a bare CONFLICT', async () => {
+    const ctx = await setup();
+    // A package the check refuses for another reason than a full history (here: an over-long subject held in memory).
+    const held = (ctx.applicationStore as unknown as { packages: Map<string, { letter: { subject: string } }> }).packages.get('a-old')!;
+    held.letter.subject = 'x'.repeat(5000);
+    const res = await send(ctx, 'POST', '/api/nachweis/mark', { applicationIds: ['a-old'], fileName: 'n.docx' });
+    expect([res.statusCode, err(res).code, err(res).reason]).toEqual([409, 'CONFLICT', 'nachweisMarkFailed']);
+  });
 });
 
 describe('with backups', () => {

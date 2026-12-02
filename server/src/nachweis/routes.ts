@@ -82,8 +82,11 @@ export async function registerNachweisRoutes(app: FastifyInstance, d: NachweisRo
     for (const p of packages) {
       const probe = structuredClone(p);
       addEvent(probe, 'nachweis', at, { note: fileName.trim() });
-      if (validatePackage(probe) !== null) {
-        throw new AppError('CONFLICT', `application ${p.id} cannot take the Nachweis mark`, p.history.length >= PACKAGE_LIMITS.history ? 'nachweisHistoryFull' : undefined);
+      const problem = validatePackage(probe);
+      if (problem !== null) {
+        // Any other refusal still tells the person the file was saved but nothing marked (0.17.1, M9).
+        throw new AppError('CONFLICT', `application ${p.id} cannot take the Nachweis mark: ${problem}`,
+          p.history.length >= PACKAGE_LIMITS.history ? 'nachweisHistoryFull' : 'nachweisMarkFailed');
       }
     }
     for (const id of applicationIds) {

@@ -87,6 +87,8 @@ export type ErrorReason =
   | 'nachweisNotSubmitted'
   // Marking as "in the Nachweis" refused for all: one package's history is full (0.16.2).
   | 'nachweisHistoryFull'
+  // Marking refused for all for another reason the package check gives (0.17.1, M9) — never a bare CONFLICT.
+  | 'nachweisMarkFailed'
   | 'followUpDone'
   | 'googleNotSignedIn'
   | 'pageUnreadable'
