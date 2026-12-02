@@ -8,12 +8,13 @@ import { vac, vacancyServer } from '../test/vacancyFixtures';
 import { VacanciesPage } from '../pages/VacanciesPage';
 import type { Vacancy } from '../types';
 
-function setup(list: Vacancy[], applications: unknown[] | 'fail' = []) {
+function setup(list: Vacancy[], applications: unknown[] | 'fail' = [], refuse: string[] = []) {
   const server = vacancyServer({ list });
   const calls: string[] = [];
   const statusRoutes = Object.fromEntries(list.map((v) => [`POST /api/vacancies/${v.id}/status`, ((init?: RequestInit) => {
     const { status } = JSON.parse(String(init?.body)) as { status: Vacancy['status'] };
     calls.push(`${v.id}:${status}`);
+    if (refuse.includes(`${v.id}:${status}`)) return { status: 409, body: { error: { code: 'CONFLICT', message: 'stale' } } };
     Object.assign(v, { status, hiddenAt: status === 'hidden' ? '2026-12-01T12:00:00.000Z' : null });
     return { body: { vacancy: { ...v } } };
   }) as RouteHandler]));
@@ -49,6 +50,30 @@ describe('removed favourites (0.17.0)', () => {
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(calls.slice(1)).toEqual([`${gone.id}:new`, `${gone.id}:favorite`]));
     expect(await screen.findByRole('region', { name: 'Favourites removed from the job site: 2' })).toBeInTheDocument();
+  });
+
+  it('0.17.1 M2: the Undo toast of "Hide all" survives a switch to another tab', async () => {
+    const a = vac({ title: 'A', status: 'favorite', offline: true, offlineHow: 'board' });
+    const b = vac({ title: 'B', status: 'favorite', offline: true, offlineHow: 'board' });
+    const { calls, user } = setup([a, b]);
+    await openFavourites(user);
+    await user.click(await screen.findByRole('button', { name: 'Hide all (2)' }));
+    await waitFor(() => expect(calls).toEqual([`${a.id}:hidden`, `${b.id}:hidden`]));
+    await user.click(screen.getByRole('tab', { name: /^Hidden/ }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(calls.slice(2)).toEqual([`${a.id}:new`, `${a.id}:favorite`, `${b.id}:new`, `${b.id}:favorite`]));
+  });
+
+  it('0.17.1 M1: Undo of "Hide all" goes on after a card that cannot come back, then shows the error', async () => {
+    const a = vac({ title: 'A', status: 'favorite', offline: true, offlineHow: 'board' });
+    const b = vac({ title: 'B', status: 'favorite', offline: true, offlineHow: 'board' });
+    const { calls, user } = setup([a, b], [], [`${a.id}:new`]);
+    await openFavourites(user);
+    await user.click(await screen.findByRole('button', { name: 'Hide all (2)' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(calls.slice(2)).toEqual([`${a.id}:new`, `${b.id}:new`, `${b.id}:favorite`]));
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('heading', { name: 'B' })).toBeInTheDocument();
   });
 
   it('a submitted offline favourite is not in the block and its card has no Hide/Keep line', async () => {

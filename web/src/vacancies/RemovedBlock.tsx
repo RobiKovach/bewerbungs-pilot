@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -13,17 +13,15 @@ export function isRemovedWarning(v: Vacancy, submitted: SubmittedMap): boolean {
 
 /**
  * The yellow block above the favourites (0.17.0, spec A.3): which favourites were removed from the job site, each a
- * link to its card, and "Hide all". Hiding uses the hidden state; one "Undo" brings them all back as favourites.
+ * link to its card, and "Hide all". Hiding uses the hidden state. The one "Undo" toast that brings them all back as
+ * favourites lives in the list (0.17.1, M2), so it survives a switch to another tab.
  */
-export function RemovedBlock({ vacancies, submitted, onShow, toastMs = 8000 }: {
-  vacancies: readonly Vacancy[]; submitted: SubmittedMap; onShow: (id: string) => void; toastMs?: number;
+export function RemovedBlock({ vacancies, submitted, onShow, onHiddenAll }: {
+  vacancies: readonly Vacancy[]; submitted: SubmittedMap; onShow: (id: string) => void; onHiddenAll: (ids: string[]) => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [hidden, setHidden] = useState<string[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const items = vacancies.filter((v) => isRemovedWarning(v, submitted));
   // Only what the board itself says is gone is hidden in one click; a guess of our own page check (`page`) is listed but
   // hidden one by one from its card, after the person looked (final review I5).
@@ -43,24 +41,7 @@ export function RemovedBlock({ vacancies, submitted, onShow, toastMs = 8000 }: {
       setError(err);
     } finally {
       setBusy(false);
-      if (done.length > 0) {
-        if (timer.current) clearTimeout(timer.current);
-        setHidden(done);
-        timer.current = setTimeout(() => setHidden([]), toastMs);
-      }
-    }
-  };
-  const undo = async () => {
-    const ids = hidden;
-    setHidden([]);
-    setError(null);
-    try {
-      for (const id of ids) {
-        put((await api.setVacancyStatus(id, 'new')).vacancy);
-        put((await api.setVacancyStatus(id, 'favorite')).vacancy);
-      }
-    } catch (err) {
-      setError(err);
+      if (done.length > 0) onHiddenAll(done);
     }
   };
 
@@ -85,12 +66,6 @@ export function RemovedBlock({ vacancies, submitted, onShow, toastMs = 8000 }: {
         </section>
       ) : null}
       {error ? <ErrorBanner error={error} /> : null}
-      {hidden.length > 0 ? (
-        <div className="toast" role="status">
-          {t('vacancies.removed.hiddenToast', { count: hidden.length })}{' '}
-          <button type="button" className="btn small" onClick={() => void undo()}>{t('vacancies.toast.undo')}</button>
-        </div>
-      ) : null}
     </>
   );
 }
