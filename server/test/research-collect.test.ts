@@ -69,6 +69,29 @@ describe('research collect', () => {
     expect(f.deadlines[0]).toBe(NOW.getTime() + COLLECT_BUDGET_MS);
   });
 
+  it('0.17.1 M4: a linked site that does not open costs its page; only a made-up address is free', async () => {
+    const site: Site = {
+      'https://www.stepstone.de/job/1': page('https://www.stepstone.de/job/1', 'Webentwickler bei Muster GmbH',
+        [['Partner A', 'https://www.alpha-partner.de/'], ['Partner B', 'https://www.beta-partner.de/']]),
+      'https://www.alpha-partner.de': 'fail',
+      'https://www.beta-partner.de': 'fail',
+      'https://www.muster.de': page('https://www.muster.de/', 'Muster GmbH – Software',
+        [['Impressum', 'https://www.muster.de/impressum'], ['Kontakt', 'https://www.muster.de/kontakt'],
+          ['Karriere', 'https://www.muster.de/karriere'], ['Über uns', 'https://www.muster.de/ueber-uns']]),
+      'https://www.muster.de/impressum': page('https://www.muster.de/impressum', 'Impressum\nMuster GmbH\nE-Mail: info@muster.de'),
+      'https://www.muster.de/kontakt': page('https://www.muster.de/kontakt', 'Kontakt Muster GmbH'),
+      'https://www.muster.de/karriere': page('https://www.muster.de/karriere', 'Karriere bei Muster GmbH'),
+      'https://www.muster.de/ueber-uns': page('https://www.muster.de/ueber-uns', 'Über Muster GmbH'),
+    };
+    const f = fakeReader(site);
+    const out = await collect(input({ vacancyUrl: 'https://www.stepstone.de/job/1', company: 'Muster GmbH' }), 'contact',
+      { reader: f.reader, fetchNews: noNews, now: f.clock }, new AbortController().signal);
+    expect(out.website).toBe('https://www.muster.de');
+    expect(f.opened.filter((u) => u.includes('partner'))).toHaveLength(2);
+    // 1 ad + 2 failed partner sites + home + Impressum + one more = 6 pages: the two failed sites were not free.
+    expect(f.opened.length).toBe(MAX_PAGES);
+  });
+
   it('never more than 6 pages, stops at 60 s budget', async () => {
     const links: Array<[string, string]> = [
       ['Impressum', 'https://www.symate.de/impressum'], ['Kontakt', 'https://www.symate.de/kontakt'],

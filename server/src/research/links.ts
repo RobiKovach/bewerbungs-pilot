@@ -306,6 +306,8 @@ export function unknownPage(pageUrl: string, company: string): boolean {
  */
 export interface WebsiteCandidate {
   url: string; nameCheck: boolean;
+  /** An address made up from the name (not found on a page or in an e-mail): one that does not open costs no page (0.17.1, M4). */
+  guess?: true;
   /** A guess from the first word of the name only (0.17.0): its Impressum must name the whole company. */
   viaFirstWord?: true;
 }
@@ -359,12 +361,12 @@ export function websiteCandidates(input: {
   const first = firstWordSlug(input.company);
   const guessed = guessSlugs(input.company).filter((s) => s !== first);
   const guesses: WebsiteCandidate[] = [
-    ...guessed.map((s) => ({ url: `https://www.${s}.de`, nameCheck: true })),
-    ...guessed.map((s) => ({ url: `https://www.${s}.com`, nameCheck: true })),
+    ...guessed.map((s) => ({ url: `https://www.${s}.de`, nameCheck: true, guess: true as const })),
+    ...guessed.map((s) => ({ url: `https://www.${s}.com`, nameCheck: true, guess: true as const })),
   ];
   // The first-word guesses last, but with places of their own: whole-name guesses must not push them out.
   const firstWord: WebsiteCandidate[] = first
-    ? ['de', 'com'].map((tld) => ({ url: `https://www.${first}.${tld}`, nameCheck: true, viaFirstWord: true as const }))
+    ? ['de', 'com'].map((tld) => ({ url: `https://www.${first}.${tld}`, nameCheck: true, guess: true as const, viaFirstWord: true as const }))
     : [];
 
   const out: WebsiteCandidate[] = [];

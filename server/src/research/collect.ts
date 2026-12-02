@@ -160,7 +160,8 @@ export async function collect(input: CollectInput, mode: CollectMode, deps: Coll
           for (const p of [imp, home]) if (p) pages.splice(pages.indexOf(p), 1);
           continue;
         }
-        const home = await open(c.url, 'home', c.nameCheck);
+        // Only a made-up address that does not open is free; a linked site that fails costs its page (0.17.1, M4).
+        const home = await open(c.url, 'home', c.guess === true);
         // Redirected to a board, a social network or an applicant system: that is nobody's own site (0.13.2).
         if (home && !ownSiteHost(home.url)) { pages.splice(pages.indexOf(home), 1); continue; }
         // The site is where the home page landed: a guess may redirect (www.isax.de → www.isax.com, Ruling R46).

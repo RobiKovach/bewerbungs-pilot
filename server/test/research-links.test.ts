@@ -138,7 +138,7 @@ describe('research links: website candidates', () => {
 
   it('StepStone page without external links or mail: only guesses from the name', () => {
     const c = websiteCandidates({ pageUrl: 'https://www.stepstone.de/job/12817717', links: [link('Jobs', 'https://www.stepstone.de/jobs/x')], emails: [], company: 'iSAX GmbH & Co. KG' });
-    expect(c).toEqual([{ url: 'https://www.isax.de', nameCheck: true }, { url: 'https://www.isax.com', nameCheck: true }]);
+    expect(c).toEqual([{ url: 'https://www.isax.de', nameCheck: true, guess: true }, { url: 'https://www.isax.com', nameCheck: true, guess: true }]);
   });
 
   it('a company e-mail gives its domain; free mail does not', () => {
@@ -186,8 +186,8 @@ describe('research links: website candidates', () => {
     expect(c.some((x) => x.url.includes('evil') || x.url.includes('files'))).toBe(false);
     expect(c).toHaveLength(6);
     // Ten unchecked board links do not push out the guesses from the name.
-    expect(c).toContainEqual({ url: 'https://www.muster.de', nameCheck: true });
-    expect(c).toContainEqual({ url: 'https://www.muster.com', nameCheck: true });
+    expect(c).toContainEqual({ url: 'https://www.muster.de', nameCheck: true, guess: true });
+    expect(c).toContainEqual({ url: 'https://www.muster.com', nameCheck: true, guess: true });
     expect(c.filter((x) => x.url.startsWith('https://firm')).every((x) => x.nameCheck)).toBe(true);
   });
 });
