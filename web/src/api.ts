@@ -2,7 +2,7 @@ import { saveFile, type SaveResult } from './files/save';
 import { transferFileName } from './files/names';
 import type {
   ApplicationJobState, ApplicationListView, BatchItemAction, BatchView, BackupInfo, BackupListView, BackupMeta, ApplicationStats, ApplicationView, DocLanguage, LetterPatch, NewPackageInfo, OutcomeStatus, PackageReadiness, PersonalFinding, UnsavedPackageText,
-  ContactFindView, ContactProposal, ContactSource, CvResult, CvSectionId, DataState, ErrorReason, GoogleSignInStatus, InstallStatus, InterviewPrepView, Language, LlmCheck, MailDraft, MailProvider, MailSecurity, MailSettingsView, ManualAddView, ManualEdit, ManualInput, ProfileView, ProviderId, SearchState, SectionDataMap,
+  ContactFindView, ContactProposal, FeedbackInput, FeedbackResult, ContactSource, CvResult, CvSectionId, DataState, ErrorReason, GoogleSignInStatus, InstallStatus, InterviewPrepView, Language, LlmCheck, MailDraft, MailProvider, MailSecurity, MailSettingsView, ManualAddView, ManualEdit, ManualInput, ProfileView, ProviderId, SearchState, SectionDataMap,
   NachweisSetup, NachweisView, SectionId, Settings, SettingsPatch, SimilarTitlesView, CompaniesView, StoryAnswer, StoryInput, UpdateProgress, UpdatesView, VacancyContact, VacancyListView, VacancyTextView, VacancyView, WishesData,
 } from './types';
 
@@ -142,7 +142,9 @@ export const api = {
   dismissDataProblems: () => request<unknown>('POST', '/api/data-state/dismiss'),
   getUpdates: () => request<UpdatesView>('GET', '/api/updates'),
   /** The developer's mailbox: 204 on success; FEEDBACK_FAILED (reason offline | limit | server) otherwise. */
-  sendFeedback: (body: { kind: 'problem' | 'idea'; email: string; text: string }) => request<unknown>('POST', '/api/feedback', body),
+  sendFeedback: (body: FeedbackInput) => request<FeedbackResult>('POST', '/api/feedback', body),
+  /** Exactly the technical data a report would carry (0.18.0), shown before the person ticks the box. */
+  feedbackDiagnostics: () => request<{ text: string }>('GET', '/api/feedback/diagnostics'),
   /** Personal data in an unsent feedback text (the profile does not count as allowed here). */
   checkFeedbackText: (text: string, email: string, signal?: AbortSignal) =>
     request<{ warnings: PersonalFinding[] }>('POST', '/api/feedback/check-text', { text, email }, signal),

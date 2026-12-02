@@ -48,7 +48,9 @@ export interface SettingsPatch {
 
 /** POST /api/feedback (spec 0.11.0). */
 export type FeedbackKind = 'problem' | 'idea';
-export interface FeedbackInput { kind: FeedbackKind; email: string; text: string }
+export interface FeedbackInput { kind: FeedbackKind; email: string; text: string; diagnostics?: boolean }
+/** What happened to the technical data of a report (0.18.0): dropped = an older cloud service refused it, the report went without. */
+export interface FeedbackResult { diagnostics: 'sent' | 'dropped' | 'none' }
 
 /** GET /api/updates: notes already in the UI language (English fallback); available null = no banner. */
 /** canInstall: the published version.json carries the zip checksum, so "Update now" can verify the download. */

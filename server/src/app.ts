@@ -52,6 +52,9 @@ import { UpdateApplier, UpdateOutcome, type SpawnOptions } from './updates/apply
 import type { Updater } from './updates/updater.js';
 import { cloudUrl } from './usage/cloud.js';
 import { registerUsageRoutes } from './usage/routes.js';
+import { APPLICATIONS_SCHEMA_VERSION, PACKAGE_SCHEMA_VERSION } from './applications/schema.js';
+import { VACANCIES_SCHEMA_VERSION } from './vacancies/schema.js';
+import { PROFILE_SCHEMA_VERSION } from './profile/schema.js';
 
 export interface AppDeps {
   settings: SettingsStore;
@@ -487,7 +490,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     hasData: () => deps.vacancyStore.list().length > 0 || deps.applicationStore.list().length > 0 || profileHasData(deps.profileStore.get()) || deps.settings.get().mail !== null,
   });
 
-  await registerUsageRoutes(app, { settings: deps.settings, version: deps.version, url: deps.cloud?.url ?? cloudUrl(), fetch: deps.cloud?.fetch, logger: deps.logger });
+  await registerUsageRoutes(app, { settings: deps.settings, version: deps.version, url: deps.cloud?.url ?? cloudUrl(), fetch: deps.cloud?.fetch, logger: deps.logger,
+    diagnostics: () => {
+      const s = deps.settings.get();
+      return {
+        logDir: deps.backup.paths.logs, provider: s.llm.provider, mailKind: s.mail?.kind ?? null,
+        schemas: { settings: s.schemaVersion, profile: PROFILE_SCHEMA_VERSION, vacancies: VACANCIES_SCHEMA_VERSION, applications: APPLICATIONS_SCHEMA_VERSION, package: PACKAGE_SCHEMA_VERSION },
+      };
+    },
+  });
   // The demo copy has no one-click update (its installer would act on the real program and data).
   const applier = deps.updates.apply && deps.demo?.active !== true ? new UpdateApplier({
     updater: deps.updates.apply.updater, activity: deps.activity, available: () => deps.updates.available(), version: deps.version,

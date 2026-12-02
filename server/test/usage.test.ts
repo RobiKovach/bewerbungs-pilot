@@ -231,12 +231,12 @@ describe('settings API and POST /api/feedback', () => {
     expect(bad.statusCode).toBe(400);
   });
 
-  it('forwards to the cloud with installId, version and the UI language; the Worker 202 becomes 204', async () => {
+  it('forwards to the cloud with installId, version and the UI language; the Worker 202 becomes 200 { diagnostics: none }', async () => {
     const f = fakeFetch(() => new Response('{"ok":true}', { status: 202 }));
     const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
     t.settings.patch({ language: 'uk' });
     const res = await post(t, body);
-    expect(res.statusCode).toBe(204);
+    expect(res.statusCode).toBe(200);
     expect(f.calls).toHaveLength(1);
     expect(f.calls[0]!.url).toBe('https://cloud.test/v1/feedback');
     expect(JSON.parse(String(f.calls[0]!.init?.body))).toEqual({
@@ -248,7 +248,7 @@ describe('settings API and POST /api/feedback', () => {
     const f = fakeFetch(() => new Response(null, { status: 202 }));
     const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
     t.settings.patch({ usage: { ping: false } });
-    expect((await post(t, body)).statusCode).toBe(204);
+    expect((await post(t, body)).statusCode).toBe(200);
     expect(JSON.parse(String(f.calls[0]!.init?.body)).language).toBe('en');
   });
 
@@ -260,7 +260,7 @@ describe('settings API and POST /api/feedback', () => {
     expect((await post(t, { ...body, kind: 'spam' })).statusCode).toBe(400);
     expect(f.calls).toHaveLength(0);
     // exactly 5 000 is fine
-    expect((await post(t, { ...body, text: 'a'.repeat(5000) })).statusCode).toBe(204);
+    expect((await post(t, { ...body, text: 'a'.repeat(5000) })).statusCode).toBe(200);
   });
 
   it('a bad email or a blank text is a 400 BAD_REQUEST here (the cloud is not called); the email is trimmed', async () => {
@@ -268,13 +268,13 @@ describe('settings API and POST /api/feedback', () => {
     const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
     for (const email of ['x', 'a@b', 'a b@c.de', '', 'a@bcde', 'a@b\u0007.de']) expect((await post(t, { ...body, email })).statusCode).toBe(400);
     // Letters s, p, c and dots must pass (a regex that lost its backslashes rejects these).
-    for (const email of ['susi@web.de', 'sasha@gmx.de', 'paul@spp.com', 'robert.kovach@t-online.de']) expect((await post(t, { ...body, email })).statusCode).toBe(204);
+    for (const email of ['susi@web.de', 'sasha@gmx.de', 'paul@spp.com', 'robert.kovach@t-online.de']) expect((await post(t, { ...body, email })).statusCode).toBe(200);
     f.calls.length = 0;
     for (const text of ['   ', '\n\t']) expect((await post(t, { ...body, text })).statusCode).toBe(400);
-    expect((await post(t, { ...body, text: '😀'.repeat(2600) })).statusCode).toBe(204); // 5 200 UTF-16 units, 2 600 characters
+    expect((await post(t, { ...body, text: '😀'.repeat(2600) })).statusCode).toBe(200); // 5 200 UTF-16 units, 2 600 characters
     expect(f.calls).toHaveLength(1);
     f.calls.length = 0;
-    expect((await post(t, { ...body, email: '  max@example.de ' })).statusCode).toBe(204);
+    expect((await post(t, { ...body, email: '  max@example.de ' })).statusCode).toBe(200);
     expect(JSON.parse(String(f.calls[0]!.init?.body)).email).toBe('max@example.de');
   });
 
@@ -292,6 +292,57 @@ describe('settings API and POST /api/feedback', () => {
     const t2 = await makeApp({ cloud: { url: 'https://cloud.test', fetch: fakeFetch(() => { throw new TypeError('fetch failed'); }).fn } });
     const res2 = await post(t2, body);
     expect([res2.statusCode, res2.json().error.code, res2.json().error.reason]).toEqual([502, 'FEEDBACK_FAILED', 'offline']);
+  });
+
+  it('0.18.0: diagnostics:true sends a 7th field built by the server', async () => {
+    const f = fakeFetch(() => new Response(null, { status: 202 }));
+    const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
+    const res = await post(t, { ...body, diagnostics: true });
+    expect([res.statusCode, res.json()]).toEqual([200, { diagnostics: 'sent' }]);
+    const sent = JSON.parse(String(f.calls[0]!.init?.body));
+    expect(Object.keys(sent).sort()).toEqual(['diagnostics', 'email', 'installId', 'kind', 'language', 'text', 'version']);
+    expect(sent.diagnostics).toMatch(/^version: 0\.1\.0\n/);
+    expect(sent.diagnostics).not.toContain(t.settings.get().usage.installId);
+  });
+
+  it('0.18.0: diagnostics:false or missing sends 6 fields and answers none', async () => {
+    const f = fakeFetch(() => new Response(null, { status: 202 }));
+    const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
+    expect((await post(t, { ...body, diagnostics: false })).json()).toEqual({ diagnostics: 'none' });
+    expect(Object.keys(JSON.parse(String(f.calls[0]!.init?.body)))).toHaveLength(6);
+  });
+
+  it('0.18.0: diagnostics text from the browser is refused', async () => {
+    const f = fakeFetch();
+    const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
+    expect((await post(t, { ...body, diagnostics: 'evil' })).statusCode).toBe(400);
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it('0.18.0: an old cloud service answering 400 gets the report once more without diagnostics', async () => {
+    const f = fakeFetch((n) => new Response(null, { status: n === 1 ? 400 : 202 }));
+    const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
+    const res = await post(t, { ...body, diagnostics: true });
+    expect([res.statusCode, res.json()]).toEqual([200, { diagnostics: 'dropped' }]);
+    expect(f.calls).toHaveLength(2);
+    expect(Object.keys(JSON.parse(String(f.calls[1]!.init?.body)))).toHaveLength(6);
+  });
+
+  it('0.18.0: 400 without diagnostics stays FEEDBACK_FAILED server (no second try)', async () => {
+    const f = fakeFetch(() => new Response(null, { status: 400 }));
+    const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
+    const res = await post(t, body);
+    expect([res.statusCode, res.json().error.reason]).toEqual([502, 'server']);
+    expect(f.calls).toHaveLength(1);
+  });
+
+  it('0.18.0: GET /api/feedback/diagnostics shows exactly what would be sent', async () => {
+    const f = fakeFetch(() => new Response(null, { status: 202 }));
+    const t = await makeApp({ cloud: { url: 'https://cloud.test', fetch: f.fn } });
+    const shown = (await t.app.inject({ method: 'GET', url: '/api/feedback/diagnostics', headers: H })).json().text as string;
+    await post(t, { ...body, diagnostics: true });
+    expect(JSON.parse(String(f.calls[0]!.init?.body)).diagnostics).toBe(shown);
+    expect(shown).toContain('helper: ');
   });
 
   it('POST /api/feedback/check-text warns about personal data, allows only the typed address, and rejects extra fields', async () => {
