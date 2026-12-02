@@ -6,8 +6,10 @@ email and keeps track of every answer. Nothing is made up: letters are built onl
 
 ![Job offers scored from 0 to 100 with the reasons, in the demo](docs/images/02-job-offers.png)
 
-**Status: v0.14** — profile, job offers, application packages, sending, statuses, reminders, statistics, backups,
+**Status: v0.18** — profile, job offers, application packages, sending, statuses, reminders, statistics, backups,
 feedback, one-click updates, a demo and interview preparation. Six languages: Українська · English · Deutsch · Русский · Polski · Română.
+
+**Auf Deutsch:** eine [Anleitung Schritt für Schritt mit Bildern](https://robikovach.github.io/bewerbungs-pilot/de/anleitung.html) — vom Herunterladen bis zur ersten Bewerbung.
 
 ## Start in 5 steps
 
@@ -77,6 +79,20 @@ project's GitHub Releases, checks its checksum (published in `version.json`), sa
 version and restarts. If anything fails, the old version keeps working and you are told why. If you have 0.12.0 or
 older, install 0.12.1 by hand once (download it from the banner or the Releases page); after that updates are one click.
 
+### What's new in 0.18.0
+
+- **Report a problem in one click.** Every error message has **Report this problem**. It opens the feedback window
+  with the error already written in, and you can add technical data (app version, Windows, which AI helper and mail
+  service, and the codes of recent errors — never your name, CV, letters or addresses). You see exactly what is sent
+  before you send it; it goes to the developer by email and is not stored anywhere else. It works in the setup steps too.
+- **A step-by-step guide in German** with a picture for every step, for people who are new to computers:
+  [Anleitung](https://robikovach.github.io/bewerbungs-pilot/de/anleitung.html).
+- The ChatGPT helper is checked on a newer version of Codex (0.169.1).
+- Every window (send, contact, status, feedback, Bewerbungsnachweis, restoring a backup) closes with **Escape** and puts
+  the keyboard focus back where you were; screen readers get clearer headings on the job offers page.
+- Under the hood: the two largest server files are split into smaller parts, and tests that depended on timing now wait
+  for the real event (fewer false alarms).
+
 ### What's new in 0.17.0
 
 - **Offers that are gone are pointed out.** When favourites have been removed from the job site, a yellow block above
@@ -108,77 +124,17 @@ older, install 0.12.1 by hand once (download it from the banner or the Releases 
   **Send**, **Edit** or **Skip** — after sending, the next one opens by itself. Applications without an employer email can
   be marked as submitted on the website. Every card also has **Prepare application** for a single offer.
 
-### What's new in 0.15.0
+Older versions: see [CHANGELOG.md](CHANGELOG.md).
 
-- **Bewerbungsnachweis.** If your Maßnahme, the Jobcenter or the Agentur für Arbeit wants a list of your applications,
-  the app now fills it in Word. Set it up once in **Profile → Bewerbungsnachweis**: who it is for, the details on the form,
-  and the app's standard form or — for a Maßnahme — your own empty bbw form (QGZ-F-PP018). On **Applications**,
-  **Bewerbungsnachweis (N new)** lists your sent and submitted applications that are not in a Nachweis yet; **Save as…**
-  writes the filled Word file where you choose, with as many pages as needed, and only then marks them "In Nachweis".
-  The setup and your own form are part of backups and of the transfer file.
-- A contact found automatically and not checked yet is written into the form as found; the window lists those
-  applications so you can check them first.
+## Known limits
 
-### What's new in 0.14.0
-
-- **Similar job titles.** Under the job titles above the search, **Suggest similar titles** asks the AI helper for
-  titles close to your wishes, your past jobs, degrees and skills. Nothing is added until you tick a title and press
-  **Add chosen**. A job title that brought nothing new for three search days is named, with what to try.
-- **Companies I follow.** Paste the careers page of a company that uses Greenhouse, Lever, Ashby or Personio (for
-  example `jobs.lever.co/<company>`) and its name. Every search also reads that company's public job list (at most every
-  six hours) and keeps the offers that fit your job titles and cities; their cards say "from the company's careers page".
-  Only the company's account name from the link is sent to that service. Up to 20 companies.
-- **Daily search** (Settings → Daily search, off by default): while the app is open it searches once a day by itself and
-  shows a banner with the new offers. At most 20 new offers a day are scored, which uses your AI allowance.
-
-### What's new in 0.13.0
-
-- **About the company.** A job offer card now has an **About the company** block: the company website, what the
-  company does, things worth knowing before you apply (only for you, never used in the letter, with a link to reviews on
-  Kununu) and up to three facts the letter can use. For a pasted link it starts by itself; for offers from the job
-  search press **Research the company**. The app itself reads a few public pages (the job page, the company site and its
-  Impressum, contact, career or "about us" pages, at most six pages and one minute); the AI helper only summarises
-  them. No news service is asked. Hide a fact with ✕ and the letter will not use it.
-- **Contact found for you.** Empty contact fields (email, person, phone, address) are filled from those pages and marked
-  "found automatically — please check". A field you filled yourself is never changed; a different value is offered in
-  **Find contact** as "Found something different — Take". Sending to an address found automatically works, with a yellow
-  note naming its domain until you confirm the contact.
-- The package editor shows the company facts the letter was written with, and tells you when the card has new ones.
-
-### What's new in 0.12.3
-
-- Installing and using the app now also works behind antivirus HTTPS scanning or a company proxy
-  (`SELF_SIGNED_CERT_IN_CHAIN`): Node.js uses the certificates Windows trusts.
-
-### What's new in 0.12.2
-
-- Library updates (PDF making, translations, build tools). Nothing changes in how the app works.
-
-### What's new in 0.12.1
-
-- **"Update now" works.** In 0.11.0 and 0.12.0 the button could not start the installer. Install 0.12.1 by hand once.
-
-### What's new in 0.12.0
-
-- **Interview preparation.** Once an application is sent, a button on it opens a practice for the interview. The AI helper
-  writes questions for this job (about your own path, theory and one practical task) in German or English, as you choose.
-  You answer each one in your own words and see what was weak, your language mistakes and a short example of a better
-  answer. At the end you get a summary with a rough chance of passing, shown with a note that it is only an estimate, and
-  the weak answers can be repeated. Everything stays on your PC, next to the application; the AI helper you chose sees your
-  answers (see the privacy policy).
-- **Move to another PC.** **Settings → Move to another PC** saves your data in one file, with or without a password. On the
-  new PC choose **I already have a file** in the first welcome step. Your email password and the Google sign-in key are not
-  in the file, so you connect your email again; the app tells you what is left to do. A password-protected file is encrypted
-  on your PC and the password cannot be recovered.
-
-### What's new in 0.11.0
-
-- **Feedback button** in the top menu: a window (Problem or Idea, your message, your email, what exactly will be sent, a
-  warning if your text contains personal data) that sends your message to the developer through the BewerbungsPilot cloud
-  service (a Cloudflare Worker; mail via Resend).
-- **Daily anonymous "in use" signal**: a random install number and the app version, on by default, shown once as a notice;
-  switch it off in **Settings** next to "Check for updates".
-- **Update now** in the update banner (see above), with a rollback if the update fails.
+- **Windows only.** No Mac or Linux version.
+- **The free ChatGPT has a small limit** (OpenAI does not publish numbers): one application package takes about 1–3
+  requests. When it is used up, wait a few hours.
+- **Gmail sign-in: at most 100 people in total** until Google has verified the app; other mailboxes (GMX, WEB.DE, …)
+  are not limited.
+- **The Federal Employment Agency's security check** ("Find contact") is solved by you; the app never solves it.
+- **No code-signing certificate yet:** Windows shows a SmartScreen warning when you start `install.bat`.
 
 ## AI helper
 

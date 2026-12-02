@@ -2,6 +2,20 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.18.0
+
+- **Report a problem in one click.** Every error message has **Report this problem**. It opens the feedback window
+  with the error already written in, and you can add technical data (app version, Windows, which AI helper and mail
+  service, and the codes of recent errors — never your name, CV, letters or addresses). You see exactly what is sent
+  before you send it; it goes to the developer by email and is not stored anywhere else. It works in the setup steps too.
+- **A step-by-step guide in German** with a picture for every step, for people who are new to computers:
+  [Anleitung](https://robikovach.github.io/bewerbungs-pilot/de/anleitung.html).
+- The ChatGPT helper is checked on a newer version of Codex (0.169.1).
+- Every window (send, contact, status, feedback, Bewerbungsnachweis, restoring a backup) closes with **Escape** and puts
+  the keyboard focus back where you were; screen readers get clearer headings on the job offers page.
+- Under the hood: the two largest server files are split into smaller parts, and tests that depended on timing now wait
+  for the real event (fewer false alarms).
+
 ## What's new in 0.17.1
 
 - **Undo** after **Hide all** stays on screen when you switch to another tab, and brings back every offer it can,
