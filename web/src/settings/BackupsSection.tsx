@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api';
 import { formatDay } from '../applications/format';
+import { useDialog } from '../applications/dialog';
 import { ErrorBanner } from '../components/ErrorBanner';
 import type { BackupKind, BackupListView } from '../types';
 
@@ -198,15 +199,8 @@ export function BackupsSection({ onRestored }: { onRestored?: () => Promise<void
       {busy === 'restoring' ? <p className="muted" role="status">{t('settings.backups.restoring')}</p> : null}
 
       {confirm ? (
-        <div className="card notice" role="dialog" aria-label={t('settings.backups.confirmTitle')}>
-          <h3>{t('settings.backups.confirmTitle')}</h3>
-          <p className="chosen-file"><strong>{confirm.kind === 'name' ? confirm.name : confirm.file.name}</strong></p>
-          <p>{t('settings.backups.confirmText')}</p>
-          <div className="btn-row">
-            <button type="button" className="btn" onClick={() => void restore(confirm)}>{t('settings.backups.restore')}</button>
-            <button type="button" className="btn ghost" onClick={() => setConfirm(null)}>{t('common.cancel')}</button>
-          </div>
-        </div>
+        <RestoreConfirm name={confirm.kind === 'name' ? confirm.name : confirm.file.name}
+          onRestore={() => void restore(confirm)} onCancel={() => setConfirm(null)} />
       ) : null}
 
       {done ? (
@@ -240,5 +234,22 @@ export function BackupsSection({ onRestored }: { onRestored?: () => Promise<void
         </ul>
       ) : null}
     </>
+  );
+}
+
+/** "Restore this backup?" — a window card: Escape cancels, the focus goes back to the button that asked (0.18.0). */
+function RestoreConfirm({ name, onRestore, onCancel }: { name: string; onRestore: () => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  const { dialogProps } = useDialog<HTMLDivElement>(onCancel);
+  return (
+    <div {...dialogProps} className="card notice" role="dialog" aria-label={t('settings.backups.confirmTitle')}>
+      <h3>{t('settings.backups.confirmTitle')}</h3>
+      <p className="chosen-file"><strong>{name}</strong></p>
+      <p>{t('settings.backups.confirmText')}</p>
+      <div className="btn-row">
+        <button type="button" className="btn" onClick={onRestore}>{t('settings.backups.restore')}</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>{t('common.cancel')}</button>
+      </div>
+    </div>
   );
 }
