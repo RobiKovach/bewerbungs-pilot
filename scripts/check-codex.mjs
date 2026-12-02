@@ -7,7 +7,9 @@ import path from 'node:path';
 // npm's global folder differs per PC (%APPDATA%\npm or a custom prefix): take the PATH entry that has codex.cmd.
 const npmDir = (process.env.PATH ?? '').split(path.delimiter).find((d) => fs.existsSync(path.join(d, 'codex.cmd')))
   ?? path.join(process.env.APPDATA ?? '', 'npm');
-const pkgDir = path.join(npmDir, 'node_modules', '@openai', 'codex');
+// BP_CODEX_PKG checks a copy installed elsewhere (0.18.0: a newer version in a temp folder, `npm i --prefix <dir>`),
+// so the Codex the installed app uses is never replaced just to try a version.
+const pkgDir = process.env.BP_CODEX_PKG ?? path.join(npmDir, 'node_modules', '@openai', 'codex');
 const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
 const entry = path.resolve(pkgDir, typeof pkg.bin === 'string' ? pkg.bin : pkg.bin.codex);
 console.log('version:', pkg.version, '\nentry:', entry);

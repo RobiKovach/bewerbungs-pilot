@@ -58,7 +58,7 @@ describe('InstallJob', () => {
     const g = INSTALL_COMMANDS.chatgpt();
     expect(g.file).toBe(process.execPath);
     expect(g.args.slice(1)).toEqual(['i', '-g', `@openai/codex@${CODEX_VERIFIED_VERSION}`]);
-    expect(g.args.at(-1)).toBe('@openai/codex@0.162.1');
+    expect(g.args.at(-1)).toBe('@openai/codex@0.169.1');
     expect(g.args[0]).toMatch(/npm-cli\.js$/);
     const c = INSTALL_COMMANDS.claude();
     expect(c.file.toLowerCase()).toMatch(/powershell\.exe$/);

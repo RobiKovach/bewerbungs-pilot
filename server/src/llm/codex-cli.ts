@@ -10,7 +10,7 @@ import type { Availability, JsonSchema, LlmProvider, LlmTask } from './types.js'
 import { validateOutput } from './validate.js';
 import { removeSync } from '../data/remove.js';
 
-// Isolation (spec §3, proven in the spike and re-checked on Codex CLI 0.162.1): no shell/file/web/browser tools,
+// Isolation (spec §3, proven in the spike and re-checked on Codex CLI 0.162.1 and 0.169.1 — 0.18.0, npm run check:codex): no shell/file/web/browser tools,
 // no plugins/hooks/MCP, no AGENTS.md, none of the person's config.toml or exec-policy rules, no session files.
 // Sign-in still comes from CODEX_HOME.
 export const CODEX_DISABLED_FEATURES = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'multi_agent', 'browser_use',
@@ -25,7 +25,7 @@ const CODEX_AUTH_RE = /\b401\b|unauthori[sz]ed|not logged in|authentication/i;
 const STATUS_TIMEOUT_MS = 15_000;
 /** The one Codex CLI version the isolation flags above were verified on (`npm run check:codex`). The install table
  *  pins it; the availability probe logs a warning when the person runs a different one. */
-export const CODEX_VERIFIED_VERSION = '0.162.1';
+export const CODEX_VERIFIED_VERSION = '0.169.1';
 
 export interface CodexCliProviderOptions {
   /** Parent of the per-run working folders (and of the short-lived schema files). */
