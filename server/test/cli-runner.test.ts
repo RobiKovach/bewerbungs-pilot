@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -103,8 +103,8 @@ describe('runCli', () => {
     const closed = new Promise<void>((res) => orphan?.once('close', () => res()));
     orphan?.kill();
     await closed;
-    await new Promise((res) => setTimeout(res, 100)); // let the retried fs.rmSync in the close handler run
-    expect(fs.readdirSync(tmpRoot)).toEqual([]);
+    // The retried fs.rmSync in the close handler runs after 'close': wait for the folder to go, not for a fixed time.
+    await vi.waitFor(() => expect(fs.readdirSync(tmpRoot)).toEqual([]), { timeout: 10_000 });
   });
   it('reports a spawn-time setup failure (e.g. an invalid file path) as an AppError without leaking the run folder', async () => {
     const { promise, tmpRoot } = run('ok', {}, { files: ['C:\\bad\u0000path\\x.pdf'] });

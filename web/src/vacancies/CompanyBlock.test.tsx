@@ -132,9 +132,13 @@ describe('CompanyBlock', () => {
 
   it('website not found → field → PUT website', async () => {
     const v = vac({ id: 'v1', research: research({ website: '' }) });
+    const queued = { ...v, research: research({ state: 'queued', website: 'https://muster.example', websiteByPerson: true }) };
+    let put = false;
+    // Like the real server: once the website is saved, the list answers with the queued card too (a list answer with
+    // the old card used to replace it again when the 2 s poll came at the wrong time — 0.18.0 stress run).
     const { f, user } = setup(v, {
-      'PUT /api/vacancies/v1/research/website': () => ({ status: 202, body: { vacancy: { ...v, research: research({ state: 'queued', website: 'https://muster.example', websiteByPerson: true }) } } }),
-      'GET /api/vacancies': () => ({ body: { vacancies: [v] } }),
+      'PUT /api/vacancies/v1/research/website': () => { put = true; return { status: 202, body: { vacancy: queued } }; },
+      'GET /api/vacancies': () => ({ body: { vacancies: [put ? queued : v] } }),
     });
     await open(user);
     expect(screen.getByText('Website not found.')).toBeInTheDocument();

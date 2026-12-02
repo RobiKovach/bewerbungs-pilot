@@ -26,7 +26,8 @@
     "check:version-json": "node scripts/check-version-json.mjs docs/version.json",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "dump:docx-controls": "node scripts/dump-docx-controls.mjs",
-    "check:nachweis": "npm run check:nachweis -w server --"
+    "check:nachweis": "npm run check:nachweis -w server --",
+    "test:stress": "node scripts/stress-tests.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

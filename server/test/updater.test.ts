@@ -140,11 +140,18 @@ describe('Updater.prepare — download', () => {
 
   it('aborts when the caller aborts', async () => {
     const ctrl = new AbortController();
+    let started!: () => void;
+    const fetching = new Promise<void>((r) => { started = r; });
+    // Like the real fetch: an already aborted signal rejects at once, a later abort rejects then.
     const hanging = (async (_u: unknown, init?: RequestInit) => new Promise<Response>((_res, rej) => {
+      if (init?.signal?.aborted) { rej(new Error('aborted')); return; }
       init?.signal?.addEventListener('abort', () => rej(new Error('aborted')));
+      started();
     })) as typeof fetch;
     const p = updater({ fetch: hanging }).prepare(() => undefined, ctrl.signal);
-    setTimeout(() => ctrl.abort(), 20);
+    // Abort while the download is under way (a fixed 20 ms could fire before it started on a busy machine).
+    await fetching;
+    ctrl.abort();
     expect(await reasonOf(p)).toBe('updateDownload');
     expect(left()).toEqual([]);
   });

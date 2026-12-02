@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -338,8 +338,7 @@ describe('the installer must confirm it took over', () => {
   it('no status within the wait: no shutdown, failed/updateStart, activity cleared, the child is stopped', async () => {
     let killed = 0;
     const { ctx } = await tryApply(async () => ({ kill: () => { killed++; } }), 250);
-    await new Promise((r) => setTimeout(r, 700));
-    expect(await progress(ctx)).toEqual({ state: 'failed', error: 'updateStart' });
+    await vi.waitFor(async () => expect(await progress(ctx)).toEqual({ state: 'failed', error: 'updateStart' }), { timeout: 10_000 });
     expect(ctx.shutdownCalls()).toBe(0);
     expect(ctx.activity.active()).not.toContain('update');
     expect(killed).toBe(1);
@@ -350,8 +349,7 @@ describe('the installer must confirm it took over', () => {
       fs.mkdirSync(path.dirname(f), { recursive: true });
       fs.writeFileSync(f, JSON.stringify({ state: 'running', step: 'installing', at: new Date(Date.now() - 60_000).toISOString() }));
     }, 250);
-    await new Promise((r) => setTimeout(r, 700));
-    expect((await progress(ctx)).state).toBe('failed');
+    await vi.waitFor(async () => expect((await progress(ctx)).state).toBe('failed'), { timeout: 10_000 });
     expect(ctx.shutdownCalls()).toBe(0);
   });
 
@@ -359,15 +357,13 @@ describe('the installer must confirm it took over', () => {
     let killed = 0;
     // Wait 300 ms but poll only every 1000 ms: the report (at ~400 ms) lands after the deadline, before the last look.
     const { ctx } = await tryApply(async (f) => { setTimeout(() => writeRunning(f), 400); return { kill: () => { killed++; } }; }, 300, 1000);
-    await new Promise((r) => setTimeout(r, 1500));
+    await vi.waitFor(() => expect(ctx.shutdownCalls()).toBe(1), { timeout: 10_000 });
     expect(killed).toBe(0);
-    expect(ctx.shutdownCalls()).toBe(1);
   });
 
   it('a status that appears a little later is enough: then the server shuts down', async () => {
     const { ctx } = await tryApply(async (f) => { setTimeout(() => writeRunning(f), 150); }, 2000);
-    await new Promise((r) => setTimeout(r, 700));
-    expect(ctx.shutdownCalls()).toBe(1);
+    await vi.waitFor(() => expect(ctx.shutdownCalls()).toBe(1), { timeout: 10_000 });
     expect((await progress(ctx)).state).toBe('installing');
   });
 });

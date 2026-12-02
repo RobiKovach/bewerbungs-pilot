@@ -8,10 +8,16 @@ export class FakeMailer implements Mailer {
   sent: { config: MailSettings; mail: OutgoingMail }[] = [];
   failWith: AppError | null = null;
   delayMs = 0;
+  /** Sends that have begun (0.18.0: tests wait for this instead of a fixed time). */
+  started = 0;
+  /** While set, a send waits for it: the test decides when the email "arrives". */
+  hold: Promise<void> | null = null;
   /** Set to act like the Gmail API, which answers with a conversation id. */
   threadId: string | undefined;
 
   async send(config: MailSettings, _password: string, mail: OutgoingMail): Promise<SentMail> {
+    this.started++;
+    if (this.hold) await this.hold;
     if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs));
     if (this.failWith) throw this.failWith;
     this.sent.push({ config, mail });

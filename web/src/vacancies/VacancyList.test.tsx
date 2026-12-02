@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SettingsProvider } from '../settings';
 import { mockFetch, type RouteHandler } from '../test/fetchMock';
@@ -93,8 +93,7 @@ describe('VacancyList', () => {
     const { user } = setup([vac({ title: 'Kurz' })]);
     await user.click(within((await findCard('Kurz'))).getByRole('button', { name: 'Not interesting' }));
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
-    await new Promise((r) => setTimeout(r, 300));
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull(), { timeout: 5_000 });
   });
 
   it('shows the text as plain text, never as HTML', async () => {

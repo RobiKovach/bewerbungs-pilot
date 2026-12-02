@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { ApplicationView } from '@bp/shared';
 import { AppError } from '../src/errors.js';
 import type { Logger } from '../src/log.js';
@@ -95,9 +95,10 @@ describe('send', () => {
   it('while the email is in flight, edits, status changes and Claude jobs are refused; the sent package keeps the emailed letter', async () => {
     const { ctx, id } = await setup();
     const letter = (await viewOf(ctx, id)).application.letter;
-    ctx.mailer.delayMs = 80;
+    let release!: () => void;
+    ctx.mailer.hold = new Promise((r) => { release = r; });
     const inFlight = sendTo(ctx, id);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await vi.waitFor(() => expect(ctx.mailer.started).toBe(1));
     const attempts = [
       ctx.app.inject({ method: 'PATCH', url: `/api/applications/${id}/letter`, headers: H, payload: { closing: 'Ciao' } }),
       post(ctx, `/api/applications/${id}/submitted`, {}),
@@ -110,6 +111,7 @@ describe('send', () => {
       expect(res.statusCode).toBe(409);
       expect(res.json().error.reason).toBe('packageSending');
     }
+    release();
     expect((await inFlight).statusCode).toBe(200);
     const app = (await viewOf(ctx, id)).application;
     expect(app.status).toBe('sent');
@@ -281,12 +283,14 @@ describe('copy as a new draft', () => {
 
   it('is refused while the package is being sent', async () => {
     const { ctx, id } = await setup();
-    ctx.mailer.delayMs = 60;
+    let release!: () => void;
+    ctx.mailer.hold = new Promise((r) => { release = r; });
     const inFlight = sendTo(ctx, id);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await vi.waitFor(() => expect(ctx.mailer.started).toBe(1));
     const r = await copy(ctx, id);
     expect(r.statusCode).toBe(409);
     expect(r.json().error.reason).toBe('packageSending');
+    release();
     expect((await inFlight).statusCode).toBe(200);
   });
 

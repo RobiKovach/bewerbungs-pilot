@@ -178,8 +178,7 @@ describe('api', () => {
     const { app, shutdownCalls } = await makeApp();
     const res = await app.inject({ method: 'POST', url: '/api/shutdown', headers: H, payload: {} });
     expect(res.json()).toEqual({ ok: true });
-    await new Promise((r) => setTimeout(r, 20));
-    expect(shutdownCalls()).toBe(1);
+    await vi.waitFor(() => expect(shutdownCalls()).toBe(1));
   });
   it('returns NOT_FOUND JSON for unknown API routes', async () => {
     const { app } = await makeApp();

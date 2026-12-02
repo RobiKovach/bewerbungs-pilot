@@ -193,7 +193,7 @@ describe.skipIf(!findBrowser())('lockdown in a real browser', () => {
       server.close();
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  }, 30_000);
+  }, 90_000); // a real Edge starts slowly on a busy machine (0.18.0 stress run)
 });
 
 /**
@@ -353,10 +353,9 @@ describe('BrowserPageReader sessions (0.13.0)', () => {
     const { r, fake } = make({ [A]: { text: 'Stelle' } }, publicCheck, { popupDuringNewPage: true });
     const s = await r.session(new AbortController().signal, Date.now() + 5000);
     expect((await s.open(A)).text).toBe('Stelle');
-    await new Promise((resolve) => setTimeout(resolve, 10));
     const popup = fake.tabs.find((t) => !t.own)!;
     const own = fake.tabs.find((t) => t.own)!;
-    expect(popup.closed).toBe(true);
+    await vi.waitFor(() => expect(popup.closed).toBe(true));
     expect(own.closed).toBe(true); // closed after the read, before the next open
     await s.close();
   });

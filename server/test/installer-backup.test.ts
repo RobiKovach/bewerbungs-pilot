@@ -84,10 +84,14 @@ describe.skipIf(!windows)('installer backup (PowerShell)', () => {
       `New-BpBackup -DataDir ${psString(root)} -BackupDir ${psString(dir)} -AppVersion '0.8.5' | Out-Null`);
 
     const names = fs.readdirSync(dir).sort();
-    // Two backups in the same minute get "-2"; nothing is left as .partial.
+    // Two backups in the same minute get "-2"; nothing is left as .partial. On a slow machine the two calls can fall
+    // into two minutes (0.18.0 stress run): then both names are plain.
     expect(names).toHaveLength(2);
-    expect(names[0]).toMatch(/^BewerbungsPilot-backup-\d{4}-\d{2}-\d{2}-\d{4}-2\.zip$/);
-    expect(names[1]).toMatch(/^BewerbungsPilot-backup-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/);
+    const minute = (n: string) => /^BewerbungsPilot-backup-(\d{4}-\d{2}-\d{2}-\d{4})(-2)?\.zip$/.exec(n);
+    const [a, b] = [minute(names[0]!), minute(names[1]!)];
+    expect(a !== null && b !== null).toBe(true);
+    if (a![1] === b![1]) expect([a![2], b![2]]).toEqual(['-2', undefined]);
+    else expect([a![2], b![2]]).toEqual([undefined, undefined]);
 
     const file = path.join(dir, names[1]!);
     const info = await inspectBackup(file, { appVersion: '0.9.0' });
