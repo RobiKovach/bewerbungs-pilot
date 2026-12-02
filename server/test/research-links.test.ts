@@ -249,5 +249,7 @@ describe('final review C1: a pasted page on a first-word host is no guess of the
     expect(hostIsGuess('https://www.robotron.de/jobs/1', 'Robotron Schwerin GmbH')).toBe(false);
     expect(hostIsGuess('https://www.sap.com/jobs/1', 'SAP SE')).toBe(true);
     expect(hostIsGuess('https://www.robotron-schwerin.de/jobs/1', 'Robotron Schwerin GmbH')).toBe(true);
+    // 0.17.1 M7: only a trailing dot is cut, never the last letter of the host.
+    expect(hostIsGuess('https://www.sap.com./jobs/1', 'SAP SE')).toBe(true);
   });
 });

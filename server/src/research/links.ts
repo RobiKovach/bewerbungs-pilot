@@ -278,7 +278,7 @@ export function hostIsGuess(url: string, company: string): boolean {
   const u = webUrl(url);
   // The first word alone (robotron.de for "Robotron Schwerin GmbH") is no such evidence (0.17.0 final review C1).
   const first = firstWordSlug(company);
-  return u !== null && guessSlugs(company).some((s) => s !== first && u.hostname.toLowerCase().replace(/.$/, '').split('.').slice(-2, -1)[0] === s);
+  return u !== null && guessSlugs(company).some((s) => s !== first && u.hostname.toLowerCase().replace(/\.$/, '').split('.').slice(-2, -1)[0] === s);
 }
 
 /** Could this address be a company's own site — a plain web address, no board, applicant system or ignored host? */
