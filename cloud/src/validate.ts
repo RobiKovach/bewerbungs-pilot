@@ -9,7 +9,7 @@ export type Language = (typeof LANGUAGES)[number];
 export type Kind = (typeof KINDS)[number];
 
 export interface PingInput { installId: string; version: string }
-export interface FeedbackInput { installId: string; version: string; language: Language; email: string; kind: Kind; text: string }
+export interface FeedbackInput { installId: string; version: string; language: Language; email: string; kind: Kind; text: string; diagnostics?: string }
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SEMVER = /^\d+\.\d+\.\d+$/;
@@ -33,7 +33,23 @@ export function parsePing(body: unknown): PingInput | null {
   return { installId: installId.toLowerCase(), version };
 }
 
+/** Technical data of a problem report (app 0.18.0): optional, mailed but never stored. */
+export const MAX_DIAGNOSTICS_BYTES = 16_384;
+// Printable text plus newline and tab: nothing that could steer a terminal or a mail client.
+const NO_CONTROL = /^[^\p{Cc}]*$/u;
+
+function parseDiagnostics(v: unknown): string | null {
+  if (typeof v !== 'string' || new TextEncoder().encode(v).length > MAX_DIAGNOSTICS_BYTES) return null;
+  return NO_CONTROL.test(v.replace(/[\n\t]/g, '')) ? v : null;
+}
+
 export function parseFeedback(body: unknown): FeedbackInput | null {
+  if (typeof body === 'object' && body !== null && !Array.isArray(body) && 'diagnostics' in body) {
+    const { diagnostics, ...rest } = body as Record<string, unknown>;
+    const d = parseDiagnostics(diagnostics);
+    const base = d === null ? null : parseFeedback(rest);
+    return base && d !== null ? { ...base, diagnostics: d } : null;
+  }
   if (!exactKeys(body, ['installId', 'version', 'language', 'email', 'kind', 'text'])) return null;
   const ping = parsePing({ installId: body.installId, version: body.version });
   if (!ping) return null;

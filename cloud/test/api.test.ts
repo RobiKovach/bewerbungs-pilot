@@ -193,6 +193,38 @@ describe('worker api', () => {
       expect(mailer.sent).toHaveLength(5);
     });
 
+    it('0.18.0: optional diagnostics go into the mail only, never into the store', async () => {
+      const diag = 'version: 0.18.0\nwindows: 10.0.26200\n--- log ---\n{"event":"app_error","code":"BAD_REQUEST"}';
+      const add = vi.spyOn(store, 'addFeedback');
+      expect((await call(post('/v1/feedback', feedback({ diagnostics: diag })))).status).toBe(202);
+      expect(mailer.sent[0]!.text).toContain('----- Technische Angaben -----\n' + diag);
+      expect(Object.keys(add.mock.calls[0]![0]).sort()).toEqual(['createdAt', 'email', 'kind', 'language', 'text', 'version']);
+      expect(JSON.stringify(await store.listFeedback(10))).not.toContain('app_error');
+    });
+
+    it('0.18.0: six fields still work and the mail has no technical part', async () => {
+      expect((await call(post('/v1/feedback', feedback()))).status).toBe(202);
+      expect(mailer.sent[0]!.text).not.toContain('Technische Angaben');
+    });
+
+    it('0.18.0: bad diagnostics or an 8th field are a 400', async () => {
+      for (const bad of [
+        feedback({ diagnostics: 42 }),
+        feedback({ diagnostics: 'a'.repeat(16_385) }),
+        feedback({ diagnostics: 'ü'.repeat(8_193) }), // 16 386 bytes
+        feedback({ diagnostics: 'bell\u0007' }),
+        feedback({ diagnostics: 'esc\u001b[31m' }),
+        feedback({ diagnostics: 'x', extra: 1 }),
+      ]) expect((await call(post('/v1/feedback', bad))).status).toBe(400);
+      expect(mailer.sent).toHaveLength(0);
+    });
+
+    it('0.18.0: the largest valid report (5 000 characters + 16 KB of escaped diagnostics) fits the body limit', async () => {
+      const diag = '"'.repeat(16_384); // 32 KB once escaped
+      const text = 'x\u0001'.repeat(2500); // control characters escape to 6 bytes each
+      expect((await call(post('/v1/feedback', feedback({ text, diagnostics: diag })))).status).toBe(202);
+    });
+
     it('never puts the person\'s address into the subject', async () => {
       await call(post('/v1/feedback', feedback({ text: 'Hi', email: 'secret.person@example.com' })));
       expect(mailer.sent[0]!.subject).not.toContain('secret.person');

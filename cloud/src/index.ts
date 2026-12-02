@@ -12,8 +12,9 @@ export interface Env { DB: D1Database; ROBERT_EMAIL: string; RESEND_API_KEY: str
 export interface Deps { store: Store; mailer: Mailer; now(): number; ipPepper?: string }
 
 const PING_MAX_BYTES = 16 * 1024;
-// 5 000 characters can be 20 KB of UTF-8 and more once JSON escapes them.
-const FEEDBACK_MAX_BYTES = 64 * 1024;
+// Worst case once JSON escapes it: 5 000 control characters × 6 bytes (30 KB) + 16 KB of diagnostics made of
+// quotes (32 KB) + keys. 0.18.0 raised it from 64 KB for the diagnostics.
+const FEEDBACK_MAX_BYTES = 96 * 1024;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 const FEEDBACK_PER_INSTALL_PER_DAY = 5;
@@ -91,6 +92,8 @@ async function feedback(req: Request, d: Deps): Promise<Response> {
     subject: `BewerbungsPilot ${input.version}: ${kind} — ${Array.from(oneLine(input.text)).slice(0, SUBJECT_TEXT).join('')}`,
     text: [
       input.text, '', '—', `From: ${input.email}`, `Version: ${input.version}`, `Language: ${input.language}`, `Kind: ${kind}`, `Date: ${createdAt}`,
+      // Technical data (0.18.0) travels only in this mail: the store above never gets it.
+      ...(input.diagnostics !== undefined ? ['', '----- Technische Angaben -----', input.diagnostics] : []),
     ].join('\n'),
     replyTo: input.email,
   }).catch(() => false);
