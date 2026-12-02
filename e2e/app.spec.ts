@@ -460,6 +460,11 @@ test('0.18.0: a report with technical data carries a 7th field and nothing perso
   await dialog.getByText('What is sent?').click();
   const preview = dialog.getByTestId('diagnostics-preview');
   await expect(preview).toContainText('--- log ---');
+  // Log lines wrap inside the window, also on a phone: no sideways scrolling of the preview or of the page.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (size) await page.setViewportSize(size);
   const shown = await preview.textContent();
   await dialog.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('Thank you! Your message was sent.')).toBeVisible();

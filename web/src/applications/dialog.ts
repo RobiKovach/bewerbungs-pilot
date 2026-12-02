@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ApiError } from '../api';
 
 /**
@@ -12,9 +12,10 @@ export function useDialog<T extends HTMLElement>(onClose: () => void, canClose =
   close.current = onClose;
   const can = useRef(canClose);
   can.current = canClose;
+  // Read during the first render: a field with autoFocus takes the focus at commit, before any effect runs.
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
   useEffect(() => {
     const el = ref.current;
-    const opener = document.activeElement instanceof HTMLElement && !el?.contains(document.activeElement) ? document.activeElement : null;
     el?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
     return () => {
@@ -22,7 +23,7 @@ export function useDialog<T extends HTMLElement>(onClose: () => void, canClose =
       const now = document.activeElement;
       if (opener?.isConnected && (now === null || now === document.body || el?.contains(now))) opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [opener]);
   const onKeyDown = (e: KeyboardEvent<T>) => {
     if (e.key !== 'Escape' || !can.current) return;
     e.stopPropagation();

@@ -57,10 +57,12 @@ describe('useDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('keeps the focus on a field the window focused itself', async () => {
+  it('keeps the focus on a field the window focused itself, and still gives it back to the opener', async () => {
     const user = userEvent.setup();
     render(<Page autoFocusInput />);
     await user.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getByRole('textbox', { name: 'Field' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
 });

@@ -65,6 +65,17 @@ describe('OfferReplyDialog', () => {
     expect(screen.getByLabelText('What they offered')).toHaveValue('50.000 €');
   });
 
+  it('Escape does not close the window while the AI is writing (0.18.0)', async () => {
+    const { user, onClose } = setup({}, offerView(null), { pending: ['POST ' + URL] });
+    await user.type(screen.getByLabelText('What they offered'), '50.000 €');
+    await user.type(screen.getByLabelText('What you want'), '55.000 €');
+    await user.click(screen.getByRole('button', { name: 'Ask Claude to write the reply' }));
+    expect(await screen.findByText('Claude is writing the reply…')).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Cancel' }).focus(); // a keyboard user tabbed to the waiting card's Cancel
+    await user.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('LLM_BAD_OUTPUT shows the error and keeps the amounts in the fields', async () => {
     const { user } = setup({ [`POST ${URL}`]: () => ({ status: 502, body: { error: { code: 'LLM_BAD_OUTPUT', detailsForLog: 'x' } } }) }, offerView(null));
     await user.type(screen.getByLabelText('What they offered'), '50.000 €');

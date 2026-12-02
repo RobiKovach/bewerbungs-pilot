@@ -94,7 +94,7 @@ export function OfferReplyDialog({ view, onView, onClose, onSend }: {
   // Only the written reply is checked (the form fields hold amounts, not text that goes out).
   const warnings = useTextCheck(id, '', mode === 'text' ? body : '');
   // Focus in on open, Escape closes (not while busy), focus back to the opener on close (0.18.0).
-  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !dirty);
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !dirty && !working);
 
   return (
     <div {...dialogProps} className="card notice send-dialog" role="dialog" aria-label={title}>
