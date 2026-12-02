@@ -220,7 +220,7 @@ export class CodexCliProvider implements LlmProvider {
     fs.mkdirSync(this.opts.tmpRoot, { recursive: true });
     // Detached console app = its own visible window; `codex login` opens the ChatGPT sign-in page in the browser.
     spawn(cmd.file, [...cmd.argsPrefix, 'login'], { cwd: this.opts.tmpRoot, detached: true, stdio: 'ignore', windowsHide: false, env: this.opts.env ?? process.env })
-      .on('error', (err) => this.logger.error('open_login_failed', { message: err.message }))
+      .on('error', (err) => this.logger.error('open_login_failed', { provider: 'chatgpt', message: err.message }))
       .unref();
   }
 

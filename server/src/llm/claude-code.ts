@@ -170,7 +170,7 @@ export class ClaudeCodeProvider implements LlmProvider {
         if (check.ok) return parsed.value as T;
         lastError = new AppError('LLM_BAD_OUTPUT', check.errors);
       }
-      this.logger.warn('llm_bad_output', { attempt, detail: lastError.detailsForLog });
+      this.logger.warn('llm_bad_output', { provider: 'claude', attempt, detail: lastError.detailsForLog });
     }
     throw lastError;
   }
@@ -180,7 +180,7 @@ export class ClaudeCodeProvider implements LlmProvider {
     if (!cmd) throw new AppError('LLM_NOT_INSTALLED', 'claude executable not found');
     // Detached console app on Windows = its own visible window where the user signs in.
     spawn(cmd.file, cmd.argsPrefix, { detached: true, stdio: 'ignore', windowsHide: false, env: this.opts.env ?? process.env })
-      .on('error', (err) => this.logger.error('open_login_failed', { message: err.message }))
+      .on('error', (err) => this.logger.error('open_login_failed', { provider: 'claude', message: err.message }))
       .unref();
   }
 

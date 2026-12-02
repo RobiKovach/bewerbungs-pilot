@@ -263,7 +263,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof AppError) {
-      deps.logger.warn('app_error', { code: err.code, details: err.detailsForLog, url: req.url });
+      deps.logger.warn('app_error', { code: err.code, ...(err.reason ? { reason: err.reason } : {}), details: err.detailsForLog, url: req.url });
       return reply.code(httpStatusFor(err.code)).send(errorBody(err.code, err.detailsForLog, err.reason, err.params));
     }
     const e = err as Error & { validation?: unknown; statusCode?: number };
