@@ -318,6 +318,17 @@ describe('pasted-link favourites (0.17.0)', () => {
     expect(store.get('o')!.offlineKept).toBeUndefined();
     expect(store.get('u')).toMatchObject({ offline: true, offlineHow: 'page' });
   });
+  it('0.17.1 M6: "online" clears a mark set while the page was being read (the card is read again after the check)', async () => {
+    let storeRef: ReturnType<typeof setup>['store'] | null = null;
+    const { job, store } = setup({
+      online: async (v) => { storeRef!.updateMany([v.id], (x) => { x.offline = true; x.offlineHow = 'board'; }); return 'online'; },
+    });
+    storeRef = store;
+    store.add(manual('m'), null);
+    await run(job);
+    expect(store.get('m')!.offline).toBeUndefined();
+    expect(store.get('m')!.offlineHow).toBeUndefined();
+  });
   it('skips initiative, no-url, applied and non-favourite manual offers; at most MAX_PAGE_CHECKS per run', async () => {
     const asked: string[] = [];
     const { job, store } = setup({ online: async (v) => { asked.push(v.id); return 'online'; }, applied: (id) => id === 'applied' });

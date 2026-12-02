@@ -340,7 +340,8 @@ export class SearchJob {
       const checkedAt = new Date().toISOString();
       this.d.store.updateMany([v.id], (x) => { x.pageCheckedAt = checkedAt; });
       if (result === 'gone') this.d.store.updateMany([v.id], (x) => { x.offline = true; x.offlineHow = 'page'; });
-      else if (result === 'online' && v.offline) this.d.store.updateMany([v.id], backOnline);
+      // Decided on the card as it is now, not as read before the check (0.17.1, M6): a mark set meanwhile goes too.
+      else if (result === 'online') this.d.store.updateMany([v.id], (x) => { if (x.offline) backOnline(x); });
     }
   }
 
