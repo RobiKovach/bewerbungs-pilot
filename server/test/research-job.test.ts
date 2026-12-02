@@ -217,4 +217,16 @@ describe('ResearchJob.retryEmptyOnce (0.17.0)', () => {
     expect(s.job.retryEmptyOnce(marker)).toBe(0);
     expect(enqueue).toHaveBeenCalledTimes(1);
   });
+
+  it('0.17.1 M3: while research of favourites is switched off or no AI helper is chosen it waits (no marker)', async () => {
+    const s = setup();
+    s.add('empty', { status: 'favorite', research: { ...blankResearch(), state: 'done' as const } });
+    const enqueue = vi.spyOn(s.job, 'enqueue').mockImplementation(() => undefined);
+    const marker = path.join(s.dir, 'research-retry-0170.json');
+    expect(s.job.retryEmptyOnce(marker, false)).toBe(0);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(fs.existsSync(marker)).toBe(false);
+    expect(s.job.retryEmptyOnce(marker, true)).toBe(1);
+    expect(fs.existsSync(marker)).toBe(true);
+  });
 });

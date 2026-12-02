@@ -424,7 +424,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.research.onJob?.(research);
   if (deps.research.retryMarker && !deps.dataState?.newer()) {
     try {
-      const queued = research.retryEmptyOnce(deps.research.retryMarker);
+      const s = deps.settings.get();
+      const queued = research.retryEmptyOnce(deps.research.retryMarker, s.vacancies.researchFavorites && s.llm.provider !== null);
       if (queued > 0) deps.logger.info('research.retry_empty', { queued });
     } catch (err) {
       deps.logger.warn('research.retry_empty_failed', { message: err instanceof Error ? err.message : String(err) });

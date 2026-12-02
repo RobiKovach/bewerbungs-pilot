@@ -90,9 +90,11 @@ export class ResearchJob {
   /**
    * Once after the 0.17.0 update: favourites whose research ended without a website and without a contact are queued
    * again (the site is now also guessed from the first word of the name). `markerFile` (`{ at }`) makes it run once.
+   * `allowed` false (research of favourites switched off, or no AI helper chosen — 0.17.1, M3): nothing is queued and no
+   * marker is written, so the one try waits for a start where it can really run.
    */
-  retryEmptyOnce(markerFile: string): number {
-    if (fs.existsSync(markerFile)) return 0;
+  retryEmptyOnce(markerFile: string, allowed = true): number {
+    if (!allowed || fs.existsSync(markerFile)) return 0;
     const due = this.d.store.list().filter((v) => v.status === 'favorite' && v.research?.state === 'done' && v.research.website === '' && v.contact === null);
     for (const v of due) this.enqueue(v.id);
     writeJsonAtomic(markerFile, { at: this.now().toISOString() });
