@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "latest": "0.17.0",
-  "released": "2026-12-01",
-  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.17.0",
-  "sha256": "3935ae5170fe1144b19f56b0aafc3fde260be94e9ce6377b761b79562a95c759",
+  "latest": "0.17.1",
+  "released": "2026-12-02",
+  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.17.1",
+  "sha256": "52f6e25da182bbbdb626076fdc935162b6d31608e44ccda81ebe2c17b2fdca25",
   "notes": {
-    "uk": "Менше вручну: вакансії, зняті з сайту, видно одразу з кнопкою «Приховати»; фірма досліджується сама, коли додаєте вакансію в обрані, і частіше знаходить контакт на її сайті.",
-    "en": "Less by hand: offers removed from the site are pointed out with a Hide button; the company is researched by itself when you add an offer to favourites and finds a contact on its site more often.",
-    "de": "Weniger Handarbeit: von der Seite entfernte Angebote werden mit „Ausblenden“ angezeigt; die Firma wird beim Hinzufügen zu den Favoriten selbst recherchiert und findet öfter einen Kontakt auf ihrer Website.",
-    "ru": "Меньше вручную: вакансии, снятые с сайта, видно сразу с кнопкой «Скрыть»; фирма исследуется сама, когда вы добавляете вакансию в избранное, и чаще находит контакт на её сайте.",
-    "pl": "Mniej ręcznie: oferty usunięte ze strony są od razu widoczne z przyciskiem „Ukryj”; firma jest sprawdzana sama, gdy dodajesz ofertę do ulubionych, i częściej znajduje kontakt na jej stronie.",
-    "ro": "Mai puțin manual: ofertele scoase de pe site sunt arătate imediat cu butonul „Ascunde”; firma este cercetată singură când adaugi oferta la favorite și găsește mai des un contact pe site-ul ei."
+    "uk": "Дрібні виправлення: «Скасувати» після «Приховати всі» більше не губиться, пошук сайту фірми точніший, Bewerbungsnachweis пояснює, чому заявки не позначено; оновлено бібліотеку безпеки.",
+    "en": "Small fixes: Undo after Hide all is no longer lost, the company website search is more precise, the Bewerbungsnachweis says why applications were not marked; a security update of a library.",
+    "de": "Kleine Korrekturen: „Rückgängig“ nach „Alle ausblenden“ geht nicht mehr verloren, die Suche nach der Firmenwebsite ist genauer, der Bewerbungsnachweis sagt, warum Bewerbungen nicht markiert wurden; Sicherheitsupdate einer Bibliothek.",
+    "ru": "Мелкие исправления: «Отменить» после «Скрыть все» больше не теряется, поиск сайта фирмы точнее, Bewerbungsnachweis объясняет, почему заявки не отмечены; обновлена библиотека безопасности.",
+    "pl": "Drobne poprawki: „Cofnij” po „Ukryj wszystkie” już nie znika, wyszukiwanie strony firmy jest dokładniejsze, Bewerbungsnachweis mówi, dlaczego aplikacje nie zostały oznaczone; aktualizacja bezpieczeństwa biblioteki.",
+    "ro": "Mici corecturi: „Anulează” după „Ascunde tot” nu se mai pierde, căutarea site-ului firmei este mai precisă, Bewerbungsnachweis spune de ce candidaturile nu au fost marcate; actualizare de securitate a unei biblioteci."
   }
 }
