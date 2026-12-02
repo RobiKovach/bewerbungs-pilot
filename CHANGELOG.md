@@ -2,6 +2,19 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.17.1
+
+- **Undo** after **Hide all** stays on screen when you switch to another tab, and brings back every offer it can,
+  even if one of them cannot come back.
+- The one extra research round for old favourites waits while company research is switched off or no AI helper is
+  chosen, instead of being used up for nothing.
+- Company research: a linked site that does not open counts towards the page limit (only made-up addresses are free),
+  and names such as "Stadt Dresden", "Hochschule …", "Autohaus …" or "Dresdner …" no longer lead to a guessed website
+  from their first word.
+- An offer whose page check finds it online again loses a "removed" mark set during that check.
+- Bewerbungsnachweis: if the applications cannot be marked, the message always says that the file was saved and why
+  nothing was marked.
+
 ## What's new in 0.17.0
 
 - **Offers that are gone are pointed out.** When favourites have been removed from the job site, a yellow block above
