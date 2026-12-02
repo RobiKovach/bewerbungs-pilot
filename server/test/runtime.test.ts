@@ -44,9 +44,11 @@ describe('findRunningInstance', () => {
   });
   it('finds a live instance', async () => {
     const dir = tmp();
-    const port = await findFreePort('127.0.0.1', 45300, 45320);
+    // Port 0: the system picks a free one. A fixed range raced with a second suite running the same test (0.18.0 stress run).
+    let port = 0;
     const { app } = await makeApp({ allowedHosts: () => [`127.0.0.1:${port}`] });
-    await app.listen({ host: '127.0.0.1', port });
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    port = (app.server.address() as { port: number }).port;
     cleanups.push(() => app.close());
     const file = path.join(dir, 'server.json');
     fs.writeFileSync(file, JSON.stringify({ port, pid: process.pid, startedAt: '', key: 'k1' }));
