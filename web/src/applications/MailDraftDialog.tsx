@@ -5,7 +5,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { TextField } from '../profile/fields';
 import { useReportUnsaved } from '../profile/unsaved';
 import type { ApplicationView, MailDraft } from '../types';
-import { isStale, useScrollIntoView } from './dialog';
+import { isStale, useDialog } from './dialog';
 import { AutoAddressWarning, type AutoRecipient } from './AutoAddressWarning';
 import { addressOk } from './format';
 import { PersonalDataWarning } from './PersonalDataWarning';
@@ -31,7 +31,6 @@ export function MailDraftDialog({ id, title, load, send, onDone, onClose, afterC
   autoRecipient?: AutoRecipient | null;
 }) {
   const { t } = useTranslation();
-  const ref = useScrollIntoView<HTMLDivElement>();
   const [draft, setDraft] = useState<MailDraft | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [to, setTo] = useState('');
@@ -88,8 +87,11 @@ export function MailDraftDialog({ id, title, load, send, onDone, onClose, afterC
   const sentNotSaved = error instanceof ApiError && error.reason === 'sentNotSaved';
   // Both are fixed by signing in with Google again (MAIL_SCOPE: that time with the "send email" box ticked).
   const reauth = error instanceof ApiError && (error.code === 'MAIL_REAUTH' || error.code === 'MAIL_SCOPE');
+  // Focus in on open, Escape closes (not while busy), focus back to the opener on close (0.18.0).
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !busy);
+
   return (
-    <div ref={ref} className="card notice send-dialog" role="dialog" aria-label={title}>
+    <div {...dialogProps} className="card notice send-dialog" role="dialog" aria-label={title}>
       <h2>{title}</h2>
       {loadError ? <ErrorBanner error={loadError} /> : null}
       {!draft && !loadError ? <p className="muted">{t('common.loading')}</p> : null}

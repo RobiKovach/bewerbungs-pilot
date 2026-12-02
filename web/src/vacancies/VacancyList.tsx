@@ -74,6 +74,8 @@ export function VacancyList({ tab, onTab, focusId = null, toastMs = 8000, render
         <RemovedBlock vacancies={vacancies} submitted={submitted} onHiddenAll={(ids) => showToast({ ids, favorite: true, all: true })}
           onShow={(id) => document.getElementById(`vacancy-${id}`)?.scrollIntoView?.({ block: 'center' })} />
       ) : null}
+      {/* A heading for the open tab: the cards' h3 titles then follow an h2, not the page's h1 (axe heading-order, 0.18.0). */}
+      <h2 className="visually-hidden">{t(`vacancies.tabs.${tab}`)}</h2>
       {main.length === 0 && weak.length === 0 ? <p className="muted">{t(`vacancies.tabs.empty.${tab}`)}</p> : null}
       {main.map(cardOf)}
       {weak.length > 0 ? (

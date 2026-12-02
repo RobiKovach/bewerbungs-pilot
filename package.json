@@ -27,9 +27,11 @@
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "dump:docx-controls": "node scripts/dump-docx-controls.mjs",
     "check:nachweis": "npm run check:nachweis -w server --",
-    "test:stress": "node scripts/stress-tests.mjs"
+    "test:stress": "node scripts/stress-tests.mjs",
+    "screenshots:guide": "playwright test -c e2e/guide.config.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65.0",
     "eslint": "^10.15.0",

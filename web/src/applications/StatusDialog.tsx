@@ -4,6 +4,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { TextField } from '../profile/fields';
 import type { OutcomeStatus } from '../types';
 import { localDay } from './format';
+import { useDialog } from './dialog';
 
 const OPTIONS: OutcomeStatus[] = ['interview', 'rejected', 'offer', 'withdrawn'];
 const NOTE_MAX = 300;
@@ -31,8 +32,11 @@ export function StatusDialog({ onSave, onClose }: { onSave: (body: { status: Out
       setSaving(false);
     }
   };
+  // Focus in on open, Escape closes (not while busy), focus back to the opener on close (0.18.0).
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !saving);
+
   return (
-    <div className="card notice" role="dialog" aria-label={t('applications.statusChange.title')}>
+    <div {...dialogProps} className="card notice" role="dialog" aria-label={t('applications.statusChange.title')}>
       <h2>{t('applications.statusChange.title')}</h2>
       <fieldset className="status-options">
         <legend>{t('applications.statusChange.what')}</legend>

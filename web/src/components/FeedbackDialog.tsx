@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { PersonalDataWarning } from '../applications/PersonalDataWarning';
-import { useScrollIntoView } from '../applications/dialog';
+import { useDialog } from '../applications/dialog';
 import { TextField } from '../profile/fields';
 import type { PersonalFinding } from '../types';
 import { ErrorBanner } from './ErrorBanner';
@@ -61,7 +61,6 @@ function DiagnosticsPreview() {
  */
 export function FeedbackDialog({ draft, onDraft, onClose }: { draft: FeedbackDraft; onDraft: (d: FeedbackDraft) => void; onClose: () => void }) {
   const { t } = useTranslation();
-  const ref = useScrollIntoView<HTMLDivElement>();
   const { kind, text, email, emailTouched } = draft;
   // The latest draft for the late profile answer (the effect below runs once).
   const latest = useRef(draft);
@@ -115,16 +114,19 @@ export function FeedbackDialog({ draft, onDraft, onClose }: { draft: FeedbackDra
     }
   };
 
+  // Focus in on open, Escape closes (not while busy), focus back to the opener on close (0.18.0).
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !busy);
+
   if (done) {
     return (
-      <div ref={ref} className="card notice send-dialog" role="dialog" aria-label={t('feedback.title')}>
+      <div {...dialogProps} className="card notice send-dialog" role="dialog" aria-label={t('feedback.title')}>
         <p className="notice-ok" role="status">{dropped ? t('feedback.thanksNoDiagnostics') : t('feedback.thanks')}</p>
         <div className="btn-row"><button type="button" className="btn" onClick={onClose}>{t('feedback.close')}</button></div>
       </div>
     );
   }
   return (
-    <div ref={ref} className="card notice send-dialog" role="dialog" aria-label={t('feedback.title')}>
+    <div {...dialogProps} className="card notice send-dialog" role="dialog" aria-label={t('feedback.title')}>
       <h2>{t('feedback.title')}</h2>
       <fieldset disabled={busy} className="plain">
         <div className="field">

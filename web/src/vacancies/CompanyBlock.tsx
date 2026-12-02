@@ -180,7 +180,8 @@ export function CompanyBlock({ vacancy: v, onChange, pollMs = RESEARCH_POLL_MS }
   }
 
   return (
-    <section className="company" aria-label={t('vacancies.company.title')}>
+    // The company in the name: every card has this block, and screen readers list regions by name (axe landmark-unique, 0.18.0).
+    <section className="company" aria-label={`${t('vacancies.company.title')}: ${v.company}`}>
       {body}
       {error ? <ErrorBanner error={error} /> : null}
     </section>

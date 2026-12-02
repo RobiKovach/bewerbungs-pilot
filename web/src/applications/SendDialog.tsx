@@ -6,7 +6,7 @@ import { TextField } from '../profile/fields';
 import { useReportUnsaved } from '../profile/unsaved';
 import type { ApplicationView } from '../types';
 import { ATTACHMENTS_WARN_BYTES, mb } from './AttachmentsTab';
-import { isStale, useScrollIntoView } from './dialog';
+import { isStale, useDialog } from './dialog';
 import { AutoAddressWarning, type AutoRecipient } from './AutoAddressWarning';
 import { addressOk } from './format';
 import { PersonalDataWarning } from './PersonalDataWarning';
@@ -21,7 +21,6 @@ export function SendDialog({ id, onSent, onClose, onStale, autoRecipient }: {
   autoRecipient?: AutoRecipient | null;
 }) {
   const { t } = useTranslation();
-  const ref = useScrollIntoView<HTMLDivElement>();
   const [draft, setDraft] = useState<SendDraft | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [to, setTo] = useState('');
@@ -62,8 +61,11 @@ export function SendDialog({ id, onSent, onClose, onStale, autoRecipient }: {
   const valid = to.trim() !== '' && !badAddress && subject.trim() !== '' && body.trim() !== '';
   // The email went out but could not be recorded: never offer to send it again.
   const sentNotSaved = error instanceof ApiError && error.reason === 'sentNotSaved';
+  // Focus in on open, Escape closes (not while busy), focus back to the opener on close (0.18.0).
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !sending);
+
   return (
-    <div ref={ref} className="card notice send-dialog" role="dialog" aria-label={t('applications.send.title')}>
+    <div {...dialogProps} className="card notice send-dialog" role="dialog" aria-label={t('applications.send.title')}>
       <h2>{t('applications.send.title')}</h2>
       {loadError ? <ErrorBanner error={loadError} /> : null}
       {!draft && !loadError ? <p className="muted">{t('common.loading')}</p> : null}

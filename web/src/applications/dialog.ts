@@ -1,13 +1,34 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { ApiError } from '../api';
 
-/** A mail window opens at the bottom of the editor: bring it into view so the person sees what opened. */
-export function useScrollIntoView<T extends HTMLElement>() {
+/**
+ * A window card for the keyboard (0.18.0): it comes into view and takes the focus when it opens (screen readers announce
+ * it; a field the window focused itself keeps it), Escape closes it unless `canClose` is false (sending, saving), and
+ * when it closes the focus goes back to the button that opened it. Spread `dialogProps` on the window's root element.
+ */
+export function useDialog<T extends HTMLElement>(onClose: () => void, canClose = true) {
   const ref = useRef<T>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const can = useRef(canClose);
+  can.current = canClose;
   useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    const el = ref.current;
+    const opener = document.activeElement instanceof HTMLElement && !el?.contains(document.activeElement) ? document.activeElement : null;
+    el?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    return () => {
+      // Only when the focus was lost with the window (it was inside it): never pull it away from where the person went.
+      const now = document.activeElement;
+      if (opener?.isConnected && (now === null || now === document.body || el?.contains(now))) opener.focus({ preventScroll: true });
+    };
   }, []);
-  return ref;
+  const onKeyDown = (e: KeyboardEvent<T>) => {
+    if (e.key !== 'Escape' || !can.current) return;
+    e.stopPropagation();
+    close.current();
+  };
+  return { ref, dialogProps: { ref, tabIndex: -1, onKeyDown } };
 }
 
 /** Busy or "sent but not saved": the package itself is fine. Never reload for these. */

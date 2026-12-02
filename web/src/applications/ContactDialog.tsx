@@ -5,7 +5,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { SelectField, TextField } from '../profile/fields';
 import { useReportUnsaved } from '../profile/unsaved';
 import type { ContactField, ContactProposal, ContactSource, Salutation, VacancyContact } from '../types';
-import { useScrollIntoView } from './dialog';
+import { useDialog } from './dialog';
 
 const SALUTATIONS: readonly Salutation[] = ['', 'Frau', 'Herr'];
 /** The server's limits for a contact (VACANCY_LIMITS) and for a pasted text. */
@@ -43,7 +43,6 @@ export function ContactDialog({ vacancyId, canAa, partnerUrl, initial, auto, sav
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const ref = useScrollIntoView<HTMLDivElement>();
   const start = initial ?? EMPTY;
   const [contact, setContact] = useState<VacancyContact>(start);
   const [paste, setPaste] = useState('');
@@ -146,8 +145,11 @@ export function ContactDialog({ vacancyId, canAa, partnerUrl, initial, auto, sav
     : null;
   const notice = phase.kind === 'found' || phase.kind === 'none' || phase.kind === 'cancelled' || phase.kind === 'timeout'
     || phase.kind === 'noBrowser' || phase.kind === 'unreadable' ? `contact.result.${phase.kind}` : null;
+  // Focus in on open, Escape closes (not while busy), focus back to the opener on close (0.18.0).
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, !saving);
+
   return (
-    <div ref={ref} className="card notice contact-dialog" role="dialog" aria-label={t('contact.title')}>
+    <div {...dialogProps} className="card notice contact-dialog" role="dialog" aria-label={t('contact.title')}>
       <h2>{t('contact.title')}</h2>
       <div className="contact-dialog__sources">
         {canAa ? (

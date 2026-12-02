@@ -5,6 +5,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { saveFile } from '../files/save';
 import type { NachweisCandidate, NachweisSetup, NachweisView } from '../types';
 import { NachweisSetupForm } from './NachweisSetupForm';
+import { useDialog } from '../applications/dialog';
 
 /** Rows per page of each form (server: BBW_ROWS_PER_PAGE / STANDARD_ROWS_PER_PAGE). */
 const ROWS_PER_PAGE = { 'bbw-qgz-pp018': 6, standard: 10 } as const;
@@ -31,14 +32,10 @@ export const pagesFor = (setup: NachweisSetup, rows: number) =>
  * it — unless a file is being saved right now.
  */
 function DialogCard({ label, canClose, onClose, children }: { label: string; canClose: boolean; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
-    ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-  }, []);
+  // 0.18.0: the shared window hook, which also gives the focus back to the opener when the window closes.
+  const { dialogProps } = useDialog<HTMLDivElement>(onClose, canClose);
   return (
-    <div ref={ref} tabIndex={-1} className="card nachweis-dialog" role="dialog" aria-label={label}
-      onKeyDown={(e) => { if (e.key === 'Escape' && canClose) { e.stopPropagation(); onClose(); } }}>
+    <div {...dialogProps} className="card nachweis-dialog" role="dialog" aria-label={label}>
       {children}
     </div>
   );
