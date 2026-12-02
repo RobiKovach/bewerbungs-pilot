@@ -82,17 +82,20 @@ describe('ApplicationEditor — letter', () => {
   it('"Ask Claude" starts a revise job, locks editing while it runs and reloads when done', async () => {
     let jobCalls = 0;
     let loads = 0;
+    // The job is "done" only after the test saw the running line (CI #145: on a slow runner it came and went unseen).
+    let finish = false;
     const { f, user } = setup({
       'GET /api/applications/app1': () => ({ body: loads++ === 0 ? appView() : appView({}, { updatedAt: '2026-09-29T13:00:00.000Z', letter: { ...appView().application.letter, paragraphs: ['Neu eins.', 'Neu zwei.', 'Neu drei.'] } }) }),
       'POST /api/applications/app1/revise': () => ({ status: 202, body: jobState({ state: 'running', kind: 'revise', applicationId: 'app1', vacancyId: 'v1' }) }),
-      'GET /api/applications/job': () => ({ body: jobCalls++ < 2 ? (jobCalls === 1 ? jobState() : jobState({ state: 'running', kind: 'revise', applicationId: 'app1' })) : jobState({ state: 'done', kind: 'revise', applicationId: 'app1' }) }),
+      'GET /api/applications/job': () => ({ body: jobCalls++ === 0 ? jobState() : finish ? jobState({ state: 'done', kind: 'revise', applicationId: 'app1' }) : jobState({ state: 'running', kind: 'revise', applicationId: 'app1' }) }),
     });
     await user.type(await screen.findByLabelText('Ask Claude to change the letter'), 'Bitte kürzer');
     await user.click(screen.getByRole('button', { name: 'Ask Claude' }));
     const post = f.mock.calls.find(([url]) => url === '/api/applications/app1/revise');
     expect(JSON.parse(String(post![1]!.body))).toEqual({ instruction: 'Bitte kürzer' });
     expect(await screen.findByText(/Claude is changing the letter/)).toBeInTheDocument();
-    expect(await screen.findByDisplayValue('Neu zwei.')).toBeInTheDocument();
+    finish = true;
+    expect(await screen.findByDisplayValue('Neu zwei.', {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   it('Claude buttons are off while a job for ANOTHER package runs; editing stays possible', async () => {
