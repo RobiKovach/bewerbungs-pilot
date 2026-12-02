@@ -364,9 +364,15 @@ describe('POST /api/profile/cv', () => {
 
   it('stops Claude and keeps nothing when the person cancels', async () => {
     let aborted = false;
+    // Waits for events, not for fixed times (a slow CI runner had not reached Claude within 150 ms, CI #146).
+    let called!: () => void;
+    const reached = new Promise<void>((r) => { called = r; });
+    let onAbort!: () => void;
+    const abortSeen = new Promise<void>((r) => { onAbort = r; });
     const provider = scriptedClaude({
       cv: (_t: unknown, signal: AbortSignal) => new Promise((_resolve, reject) => {
-        signal.addEventListener('abort', () => { aborted = true; reject(new AppError('LLM_CANCELLED', 'test')); });
+        signal.addEventListener('abort', () => { aborted = true; onAbort(); reject(new AppError('LLM_CANCELLED', 'test')); });
+        called();
       }),
     });
     let port = 0;
@@ -380,9 +386,10 @@ describe('POST /api/profile/cv', () => {
       const req = http.request({ host: '127.0.0.1', port, path: '/api/profile/cv', method: 'POST', headers });
       req.on('error', () => { /* expected: we destroy the socket ourselves */ });
       req.end(payload);
-      setTimeout(() => { req.destroy(); resolve(); }, 150);
+      void reached.then(() => { req.destroy(); resolve(); });
     });
-    await tick(100);
+    await abortSeen;
+    await tick(50); // the route's clean-up after the abort
     expect(aborted).toBe(true);
     expect(fs.readdirSync(filesDir)).toEqual([]);
     expect(profileStore.get().cv).toBeNull();
