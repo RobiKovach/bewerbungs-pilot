@@ -159,3 +159,19 @@ test('screenshot: Problem melden', async ({ browser }: { browser: Browser }) => 
     await app.stop();
   }
 });
+
+// The public download page (a fresh browser, nobody signed in). Re-run after a release so it shows that version.
+// ChatGPT's sign-up page answers an automated browser with a bot check, which we never try to get around: that one shot
+// is taken by hand.
+test('screenshots: public pages', async ({ browser }: { browser: Browser }) => {
+  const ctx = await browser.newContext({ locale: 'de-DE', colorScheme: 'light', viewport: { width: 1280, height: 800 } });
+  try {
+    const p = await ctx.newPage();
+    await p.goto('https://github.com/RobiKovach/bewerbungs-pilot/releases/latest');
+    const zip = p.getByRole('link', { name: /^BewerbungsPilot-v[\d.]+\.zip$/ });
+    await expect(zip.first()).toBeVisible({ timeout: 30_000 });
+    await shot(p, '02-download', zip);
+  } finally {
+    await ctx.close();
+  }
+});
