@@ -174,6 +174,32 @@ describe('interview preparation: answering', () => {
     expect(prep!.questions[1].answer).toBeNull();
   });
 
+  it('0.18.1 rewrite: the same answer gets new feedback text, "weak" and the summary stay', async () => {
+    const { ctx, id } = await started();
+    await allAnswered(ctx, id, 1);
+    const summary = ((await post(ctx, url(id, '/summary'), {})).json() as InterviewPrepView).prep!.summary!;
+    const before = store(ctx).read(id)!.questions[0].answer!;
+    expect(before.feedback!.weak).toBe(true);
+    ctx.provider.respond = () => ({ weak: false, content: 'Neu geschrieben.', languageFixes: [], better: 'Besser so.' });
+    const r = await answer(ctx, id, 'q1', { text: before.text, dontKnow: false, rewrite: true });
+    expect(r.statusCode).toBe(200);
+    const view = r.json() as InterviewPrepView;
+    expect(view.prep!.questions[0].answer).toMatchObject({ text: before.text, updatedAt: before.updatedAt, feedback: { weak: true, content: 'Neu geschrieben.' } });
+    expect(view.prep!.summary).toEqual(summary);
+  });
+
+  it('0.18.1 rewrite: refused when the answer is not the saved one or has no feedback; nothing is asked', async () => {
+    const { ctx, id } = await started();
+    const n = ctx.provider.calls.length;
+    expect((await answer(ctx, id, 'q1', { text: LONG, dontKnow: false, rewrite: true })).json().error.reason).toBe('packageChanged');
+    expect(ctx.provider.calls.length).toBe(n);
+    expect((await answer(ctx, id, 'q1')).statusCode).toBe(200);
+    const m = ctx.provider.calls.length;
+    expect((await answer(ctx, id, 'q1', { text: 'Etwas anderes als vorher.', dontKnow: false, rewrite: true })).json().error.reason).toBe('packageChanged');
+    expect(ctx.provider.calls.length).toBe(m);
+    expect(store(ctx).read(id)!.questions[0].answer!.text).toBe(LONG);
+  });
+
   it('"I don\'t know" needs no text and is always weak, whatever the AI says', async () => {
     const { ctx, id } = await started();
     ctx.provider.respond = () => ({ weak: false, content: 'Gut.', languageFixes: [{ said: 'a', correct: 'b', why: 'c' }], better: 'So geht es.' });
@@ -352,6 +378,24 @@ describe('interview preparation: summary', () => {
     expect(next.fingerprint).not.toBe(first.fingerprint);
     expect(calls(ctx, 'interview-summary')).toBe(n + 1);
     expect(ctx.provider.calls[ctx.provider.calls.length - 1].prompt).toContain('The previous figure was 70%');
+  });
+
+  it('0.18.1 rewrite: the AI writes the same summary again, the figure and the one before it stay', async () => {
+    const { ctx, id } = await started();
+    await allAnswered(ctx, id, 2);
+    const first = ((await post(ctx, url(id, '/summary'), {})).json() as InterviewPrepView).prep!.summary!;
+    const n = calls(ctx, 'interview-summary');
+    const inner = ctx.provider.respond;
+    ctx.provider.respond = (task, signal) => {
+      const out = inner(task, signal) as { areas: Record<string, string> };
+      return { ...out, percent: 25, areas: { ...out.areas, experience: 'Neu geschrieben.' } };
+    };
+    const again = ((await post(ctx, url(id, '/summary'), { rewrite: true })).json() as InterviewPrepView).prep!.summary!;
+    expect(calls(ctx, 'interview-summary')).toBe(n + 1);
+    expect(again).toMatchObject({ percent: first.percent, previousPercent: first.previousPercent, fingerprint: first.fingerprint });
+    expect(again.areas.experience).toBe('Neu geschrieben.');
+    expect(ctx.provider.calls[ctx.provider.calls.length - 1].prompt).toContain(`The previous figure was ${first.percent}%`);
+    expect(store(ctx).read(id)!.summary).toEqual(again);
   });
 
   it('the view hides an outdated summary, the file keeps it for previousPercent', async () => {

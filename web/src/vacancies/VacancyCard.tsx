@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { OtherLanguageNote, otherLanguage } from '../components/OtherLanguage';
 import { WrittenBy } from '../components/WrittenBy';
 import { ClaudeWorking } from '../profile/ClaudeWorking';
 import { useCancellable } from '../profile/useCancellable';
@@ -19,6 +20,9 @@ const date = (iso: string) => { const [y, m, d] = iso.slice(0, 10).split('-'); r
 export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, submitted = null, select = null, warnRemoved = false }: { vacancy: Vacancy; highlighted?: boolean; onHidden: (v: Vacancy) => void; extra?: ReactNode; warnRemoved?: boolean; submitted?: (SubmittedInfo & { nachweisAt?: string | null }) | null; select?: { checked: boolean; onChange: (checked: boolean) => void } | null }) {
   const { t, i18n } = useTranslation();
   const { put } = useVacancies();
+  const scoreLang = v.scoreState === 'scored' && v.score
+    ? otherLanguage(v.score.language, [...v.score.why, ...v.score.missing], i18n.language)
+    : { other: false, lang: null };
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState<string | null>(null);
@@ -112,8 +116,8 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
         <span>
           {v.scoreState === 'pending' ? t('vacancies.card.pending') : null}
           {v.scoreState === 'scored' && v.score ? <>{t('vacancies.card.scoredAt', { date: date(v.score.scoredAt) })} <WrittenBy provider={v.score.provider} kind="score" /></> : null}
-          {/* The points are written once, in the interface language of that moment (null: a score from before 0.8.2). */}
-          {v.scoreState === 'scored' && v.score?.language && v.score.language !== i18n.language ? <> {t('vacancies.card.otherLanguage')}</> : null}
+          {/* The points are written once, in the interface language of that moment; "Score again" beside it rewrites them (0.18.1). */}
+          {scoreLang.other ? <> <OtherLanguageNote lang={scoreLang.lang} /></> : null}
           {v.scoreState === 'notScored' ? t('vacancies.card.notScored') : null}
           {v.scoreState === 'failed' ? t('vacancies.card.failed') : null}
         </span>

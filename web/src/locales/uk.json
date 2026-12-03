@@ -674,7 +674,6 @@
       "failed": "Оцінка не вдалася",
       "score": "Оцінити",
       "scoreAgain": "Оцінити ще раз",
-      "otherLanguage": "Пояснення написано іншою мовою.",
       "scoring": "{{ai}} оцінює цю вакансію…",
       "interesting": "★ Цікаво",
       "notInteresting": "Не цікаво",
@@ -769,5 +768,6 @@
     "blank": { "legend": "Бланк", "standard": "Стандартний бланк програми", "own": "Мій власний бланк", "ownHint": "Порожній Word-бланк, який ви отримали в Maßnahme. Програма знає бланк bbw QGZ-F-PP018.", "choose": "Вибрати файл Word (.docx)", "chosen": "Вибрано: {{name}}", "recognised": "Бланк bbw розпізнано: {{name}}" },
     "save": "Зберегти",
     "export": { "button": "Bewerbungsnachweis", "buttonCount": "Bewerbungsnachweis (нових: {{count}})", "close": "Закрити", "setupFirst": "Спершу вкажіть, для кого Bewerbungsnachweis. Це потрібно лише один раз.", "nothingNew": "Нічого нового з останнього Bewerbungsnachweis.", "exportedOn": "у Nachweis {{date}}", "showExported": "Показати вже вивантажені", "unconfirmed": "Заявок з автоматично знайденим і ще не перевіреним контактом: {{count}}. Його буде вписано в бланк так, як знайдено:", "summary": "Заявок: {{count}} · Сторінок: {{pages}}", "saved": "Збережено. Ці заявки тепер позначено як вивантажені в Nachweis.", "save": "Зберегти як…", "saving": "Зберігаю…" }
-  }
+  },
+  "aiLanguage": { "note": "Написано іншою мовою ({{lang}})", "noteUnknown": "Написано іншою мовою", "rewriteFeedback": "Написати зауваження ще раз", "rewriteSummary": "Написати підсумок ще раз" }
 }

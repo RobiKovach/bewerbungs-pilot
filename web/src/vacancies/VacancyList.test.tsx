@@ -23,15 +23,17 @@ const card = (title: string) => screen.getByRole('heading', { name: title }).clo
 const findCard = async (title: string) => { await screen.findByRole('heading', { name: title }); return card(title); };
 
 describe('VacancyList', () => {
-  it('0.8.2: points written in another language say so (unknown language from before 0.8.2: nothing said)', async () => {
+  it('points written in another language say which one, beside "Score again" (0.8.2; without a saved language the alphabet tells, 0.18.1)', async () => {
     const base = vac().score!;
     setup([
       vac({ title: 'Ukrainisch', score: { ...base, language: 'uk' } }),
       vac({ title: 'Alt', score: { ...base, language: null } }),
+      vac({ title: 'Alt kyrillisch', score: { ...base, language: null, why: ['Досвід з React'] } }),
       vac({ title: 'Englisch', score: { ...base, language: 'en' } }),
     ]);
-    expect(within(await findCard('Ukrainisch')).getByText(/The explanation is in another language./)).toBeInTheDocument();
+    expect(within(await findCard('Ukrainisch')).getByText('Written in another language (Українська)')).toBeInTheDocument();
     expect(within(card('Ukrainisch')).getByRole('button', { name: 'Score again' })).toBeInTheDocument();
+    expect(within(card('Alt kyrillisch')).getByText('Written in another language')).toBeInTheDocument();
     expect(within(card('Alt')).queryByText(/another language/)).toBeNull();
     expect(within(card('Englisch')).queryByText(/another language/)).toBeNull();
   });

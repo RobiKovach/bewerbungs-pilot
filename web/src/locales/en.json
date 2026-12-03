@@ -674,7 +674,6 @@
       "failed": "Scoring failed",
       "score": "Score",
       "scoreAgain": "Score again",
-      "otherLanguage": "The explanation is in another language.",
       "scoring": "{{ai}} is scoring this offer…",
       "interesting": "★ Interesting",
       "notInteresting": "Not interesting",
@@ -769,5 +768,6 @@
     "blank": { "legend": "Form", "standard": "Standard form of the app", "own": "My own form", "ownHint": "The empty Word form you got from your Maßnahme. The app knows the bbw form QGZ-F-PP018.", "choose": "Choose the Word file (.docx)", "chosen": "Chosen: {{name}}", "recognised": "bbw form recognised: {{name}}" },
     "save": "Save",
     "export": { "button": "Bewerbungsnachweis", "buttonCount": "Bewerbungsnachweis ({{count}} new)", "close": "Close", "setupFirst": "First fill in who the Bewerbungsnachweis is for. You do this only once.", "nothingNew": "Nothing new since the last Bewerbungsnachweis.", "exportedOn": "in Nachweis on {{date}}", "showExported": "Show already exported", "unconfirmed": "Applications with a contact found automatically and not checked yet: {{count}}. It is written into the form as found:", "summary": "Applications: {{count}} · Pages: {{pages}}", "saved": "Saved. These applications are now marked as in the Nachweis.", "save": "Save as…", "saving": "Saving…" }
-  }
+  },
+  "aiLanguage": { "note": "Written in another language ({{lang}})", "noteUnknown": "Written in another language", "rewriteFeedback": "Write the feedback again", "rewriteSummary": "Write the summary again" }
 }

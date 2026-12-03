@@ -2,6 +2,17 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.18.1
+
+- **Texts the AI helper wrote in another language are marked.** The AI writes in the language the app had at that
+  moment, so after switching the app (say from Ukrainian to German) older texts stay as they were. They now carry a
+  clear note "Written in another language (Українська)" beside the way to rewrite them: **Score again** on a job offer,
+  **Research again** in "About the company" (the note is visible on the closed block too), and in the interview
+  preparation the new buttons **Write the feedback again** and **Write the summary again** — same answer, same
+  figure, new language.
+- Tests: an end-to-end test no longer puts the CV into a field that is about to disappear (it failed now and then on
+  GitHub), and failed test runs keep their screenshots.
+
 ## What's new in 0.18.0
 
 - **Report a problem in one click.** Every error message has **Report this problem**. It opens the feedback window

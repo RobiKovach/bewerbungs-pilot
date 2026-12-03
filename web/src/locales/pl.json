@@ -674,7 +674,6 @@
       "failed": "Ocena nie powiodła się",
       "score": "Oceń",
       "scoreAgain": "Oceń ponownie",
-      "otherLanguage": "Uzasadnienie jest w innym języku.",
       "scoring": "{{ai}} ocenia tę ofertę…",
       "interesting": "★ Interesujące",
       "notInteresting": "Nieinteresujące",
@@ -769,5 +768,6 @@
     "blank": { "legend": "Formularz", "standard": "Standardowy formularz programu", "own": "Mój własny formularz", "ownHint": "Pusty formularz Word otrzymany w Maßnahme. Program zna formularz bbw QGZ-F-PP018.", "choose": "Wybierz plik Word (.docx)", "chosen": "Wybrano: {{name}}", "recognised": "Rozpoznano formularz bbw: {{name}}" },
     "save": "Zapisz",
     "export": { "button": "Bewerbungsnachweis", "buttonCount": "Bewerbungsnachweis (nowe: {{count}})", "close": "Zamknij", "setupFirst": "Najpierw wpisz, dla kogo jest Bewerbungsnachweis. Robisz to tylko raz.", "nothingNew": "Nic nowego od ostatniego Bewerbungsnachweis.", "exportedOn": "w Nachweis {{date}}", "showExported": "Pokaż już wyeksportowane", "unconfirmed": "Aplikacje z kontaktem znalezionym automatycznie i jeszcze niesprawdzonym: {{count}}. Zostanie wpisany do formularza tak, jak go znaleziono:", "summary": "Aplikacje: {{count}} · Strony: {{pages}}", "saved": "Zapisano. Te aplikacje są teraz oznaczone jako w Nachweis.", "save": "Zapisz jako…", "saving": "Zapisuję…" }
-  }
+  },
+  "aiLanguage": { "note": "Napisane w innym języku ({{lang}})", "noteUnknown": "Napisane w innym języku", "rewriteFeedback": "Napisz uwagi jeszcze raz", "rewriteSummary": "Napisz podsumowanie jeszcze raz" }
 }

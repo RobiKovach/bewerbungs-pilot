@@ -35,6 +35,19 @@ const setup = (v: Vacancy, routes: Parameters<typeof mockFetch>[0] = {}) => {
 const open = async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByText('About the company'));
 
 describe('CompanyBlock', () => {
+  it('0.18.1: research written in another language is marked on the closed block and beside "Research again"', () => {
+    setup(vac({ id: 'v1', company: 'Muster GmbH', research: research({ language: 'uk' }) }));
+    const summary = screen.getByText('About the company').closest('summary') as HTMLElement;
+    expect(within(summary).getByText('Written in another language (Українська)')).toBeInTheDocument();
+    expect(screen.getAllByText('Written in another language (Українська)')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Research again' })).toBeInTheDocument();
+  });
+
+  it('0.18.1: research in the interface language has no note', () => {
+    setup(vac({ id: 'v1', company: 'Muster GmbH', research: research() }));
+    expect(screen.queryByText(/Written in another language/)).toBeNull();
+  });
+
   it('no research → Research company button calls the API', async () => {
     const v = vac({ id: 'v1', company: 'Muster GmbH' });
     const { f, user } = setup(v, {

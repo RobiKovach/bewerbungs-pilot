@@ -674,7 +674,6 @@
       "failed": "Evaluarea a eșuat",
       "score": "Evaluați",
       "scoreAgain": "Evaluați din nou",
-      "otherLanguage": "Explicația este în altă limbă.",
       "scoring": "{{ai}} evaluează această ofertă…",
       "interesting": "★ Interesant",
       "notInteresting": "Neinteresant",
@@ -769,5 +768,6 @@
     "blank": { "legend": "Formular", "standard": "Formularul standard al programului", "own": "Formularul meu", "ownHint": "Formularul Word gol primit de la Maßnahme. Programul cunoaște formularul bbw QGZ-F-PP018.", "choose": "Alegeți fișierul Word (.docx)", "chosen": "Ales: {{name}}", "recognised": "Formular bbw recunoscut: {{name}}" },
     "save": "Salvați",
     "export": { "button": "Bewerbungsnachweis", "buttonCount": "Bewerbungsnachweis (noi: {{count}})", "close": "Închideți", "setupFirst": "Completați mai întâi pentru cine este Bewerbungsnachweis. Este nevoie doar o dată.", "nothingNew": "Nimic nou de la ultimul Bewerbungsnachweis.", "exportedOn": "în Nachweis la {{date}}", "showExported": "Arătați și cele deja exportate", "unconfirmed": "Candidaturi cu contact găsit automat și încă neverificat: {{count}}. Este trecut în formular așa cum a fost găsit:", "summary": "Candidaturi: {{count}} · Pagini: {{pages}}", "saved": "Salvat. Aceste candidaturi sunt acum marcate ca fiind în Nachweis.", "save": "Salvați ca…", "saving": "Se salvează…" }
-  }
+  },
+  "aiLanguage": { "note": "Scris în altă limbă ({{lang}})", "noteUnknown": "Scris în altă limbă", "rewriteFeedback": "Scrie din nou observațiile", "rewriteSummary": "Scrie din nou rezumatul" }
 }

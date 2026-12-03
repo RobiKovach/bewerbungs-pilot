@@ -335,3 +335,25 @@ describe('refusals of the preparation', () => {
     expect((await screen.findByRole('alert')).querySelector('strong')).toHaveTextContent('This was changed in the meantime.');
   });
 });
+
+describe('feedback written in another language (0.18.1)', () => {
+  const UK: PrepFeedback = { ...FEEDBACK, content: 'Бракує прикладу.', languageFixes: [] };
+
+  it('marks it and writes it again for the same answer, without opening the form', async () => {
+    const fresh = view([question(1, { answer: answered({ feedback: { ...FEEDBACK, content: 'Rewritten in English.' } }) })]);
+    const user = await openQuestion(view([question(1, { answer: answered({ feedback: UK }) })]), { [ANSWER_ROUTE]: () => ({ body: fresh }) });
+    expect(screen.getByText('Written in another language')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Write the feedback again' }));
+    expect(await screen.findByText('Rewritten in English.')).toBeInTheDocument();
+    expect(screen.queryByText('Written in another language')).toBeNull();
+    const sent = vi.mocked(fetch).mock.calls.find(([url, init]) => `${init?.method} ${url}` === ANSWER_ROUTE)!;
+    expect(JSON.parse(String(sent[1]!.body))).toMatchObject({ text: 'Meine Antwort', dontKnow: false, rewrite: true });
+    expect(screen.queryByRole('textbox', { name: /Your answer/ })).toBeNull();
+  });
+
+  it('feedback in the interface language has no note', async () => {
+    await openQuestion(view([question(1, { answer: answered() })]));
+    expect(screen.queryByText(/Written in another language/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Write the feedback again' })).toBeNull();
+  });
+});

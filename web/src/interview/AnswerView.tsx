@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { OtherLanguageNote, otherLanguage } from '../components/OtherLanguage';
 import { ClaudeWorking } from '../profile/ClaudeWorking';
 import { TextField } from '../profile/fields';
 import { FeedbackView, YourAnswer } from './FeedbackView';
@@ -32,7 +33,7 @@ export function AnswerView({ applicationId, setCreatedAt, question, language, re
   /** A place for further ways to answer. Empty in this version. */
   extraActions?: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const answer = question.answer;
   const [editing, setEditing] = useState(!answer?.feedback || isDraftUnsaved(question, draft));
   const [working, setWorking] = useState(false);
@@ -44,16 +45,17 @@ export function AnswerView({ applicationId, setCreatedAt, question, language, re
 
   const text = draft ?? answer?.text ?? '';
 
-  const send = async (dontKnow: boolean) => {
+  const send = async (dontKnow: boolean, rewrite = false) => {
     const c = new AbortController();
     controller.current = c;
     setWorking(true);
     setError(null);
     // The server replaces the saved text before it asks the AI: if the call does not finish, only this draft still has it.
-    if (dontKnow && text) onDraft(text);
+    if (dontKnow && text && !rewrite) onDraft(text);
     try {
-      const view = await api.answerInterview(applicationId, question.id, { text: dontKnow ? '' : text.trim(), dontKnow, setCreatedAt }, c.signal);
-      if (dontKnow) setTypedBefore(text);
+      const sent = rewrite && answer ? answer.text : dontKnow ? '' : text.trim();
+      const view = await api.answerInterview(applicationId, question.id, rewrite ? { text: sent, dontKnow, setCreatedAt, rewrite } : { text: sent, dontKnow, setCreatedAt }, c.signal);
+      if (dontKnow && !rewrite) setTypedBefore(text);
       onDraft(null);
       setEditing(false);
       onView(view);
@@ -74,6 +76,9 @@ export function AnswerView({ applicationId, setCreatedAt, question, language, re
 
   const showForm = editing && !readOnly;
   const unsaved = isDraftUnsaved(question, draft);
+  // Feedback is written in the interface language of its moment (0.18.1): no saved language, so the alphabet tells.
+  const fb = answer?.feedback;
+  const fbLang = fb ? otherLanguage(null, [fb.content, ...fb.languageFixes.map((f) => f.why)], i18n.language) : { other: false, lang: null };
   return (
     <div className="card answer-view">
       <span className="question-card__kind muted">{t(`interview.kind.${question.kind}`)}</span>
@@ -92,6 +97,14 @@ export function AnswerView({ applicationId, setCreatedAt, question, language, re
             {extraActions}
           </div>
         </>
+      ) : null}
+      {!showForm && answer?.feedback && fbLang.other ? (
+        <p className="other-language-line">
+          <OtherLanguageNote lang={fbLang.lang} />{' '}
+          {readOnly || working ? null : (
+            <button type="button" className="btn small ghost" onClick={() => void send(answer.dontKnow, true)}>{t('aiLanguage.rewriteFeedback')}</button>
+          )}
+        </p>
       ) : null}
       {!showForm && answer?.feedback ? <FeedbackView answer={answer} feedback={answer.feedback} language={language} /> : null}
       {!showForm && answer && !answer.feedback ? <YourAnswer answer={answer} /> : null}

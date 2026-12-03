@@ -674,7 +674,6 @@
       "failed": "Bewertung fehlgeschlagen",
       "score": "Bewerten",
       "scoreAgain": "Erneut bewerten",
-      "otherLanguage": "Die Begründung ist in einer anderen Sprache.",
       "scoring": "{{ai}} bewertet dieses Angebot…",
       "interesting": "★ Interessant",
       "notInteresting": "Nicht interessant",
@@ -769,5 +768,6 @@
     "blank": { "legend": "Formular", "standard": "Standardbogen des Programms", "own": "Mein eigener Bogen", "ownHint": "Das leere Word-Formular, das Sie von Ihrer Maßnahme bekommen haben. Das Programm kennt den bbw-Bogen QGZ-F-PP018.", "choose": "Word-Datei wählen (.docx)", "chosen": "Gewählt: {{name}}", "recognised": "bbw-Bogen erkannt: {{name}}" },
     "save": "Speichern",
     "export": { "button": "Bewerbungsnachweis", "buttonCount": "Bewerbungsnachweis ({{count}} neu)", "close": "Schließen", "setupFirst": "Tragen Sie zuerst ein, für wen der Bewerbungsnachweis ist. Das ist nur einmal nötig.", "nothingNew": "Nichts Neues seit dem letzten Bewerbungsnachweis.", "exportedOn": "im Nachweis am {{date}}", "showExported": "Bereits exportierte zeigen", "unconfirmed": "Bewerbungen mit automatisch gefundenem, noch nicht geprüftem Kontakt: {{count}}. Er wird so ins Formular geschrieben, wie er gefunden wurde:", "summary": "Bewerbungen: {{count}} · Seiten: {{pages}}", "saved": "Gespeichert. Diese Bewerbungen sind jetzt als im Nachweis markiert.", "save": "Speichern unter…", "saving": "Wird gespeichert…" }
-  }
+  },
+  "aiLanguage": { "note": "In einer anderen Sprache geschrieben ({{lang}})", "noteUnknown": "In einer anderen Sprache geschrieben", "rewriteFeedback": "Rückmeldung neu schreiben", "rewriteSummary": "Zusammenfassung neu schreiben" }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { OtherLanguageNote, otherLanguage } from '../components/OtherLanguage';
 import { WrittenBy } from '../components/WrittenBy';
 import type { CompanyResearch, ResearchPoint, Vacancy } from '../types';
 
@@ -120,12 +121,16 @@ export function CompanyBlock({ vacancy: v, onChange, pollMs = RESEARCH_POLL_MS }
       <p className="muted company__status">{t(r.error === 'LLM_CANCELLED' ? 'vacancies.company.stopped' : 'vacancies.company.failed')} {againButton}</p>
     ) : null;
     const showDetails = r.state === 'done' || (!polling && hasContent(r));
+    // Written once, in the interface language of that moment; seen on the closed block too, "Research again" rewrites it (0.18.1).
+    const lang = r.state === 'done'
+      ? otherLanguage(r.language, [r.about, ...r.redFlags.map((p) => p.text), ...r.facts.map((p) => p.text)], i18n.language)
+      : { other: false, lang: null };
     body = (
       <>
         {status}
         {showDetails ? (
           <details className="company__details">
-            <summary>{t('vacancies.company.title')}</summary>
+            <summary>{t('vacancies.company.title')}{lang.other ? <> <OtherLanguageNote lang={lang.lang} /></> : null}</summary>
             <Section title={t('vacancies.company.website')}>
               {r.website && isHttp(r.website) ? (
                 <p><a href={r.website} target="_blank" rel="noopener noreferrer">{host(r.website)} ↗</a></p>
@@ -168,8 +173,7 @@ export function CompanyBlock({ vacancy: v, onChange, pollMs = RESEARCH_POLL_MS }
               <p className="muted company__footer">
                 {r.finishedAt ? t('vacancies.company.researchedAt', { date: date(r.finishedAt) }) : null}
                 {r.provider ? <> · <WrittenBy provider={r.provider} kind="research" /></> : null}
-                {/* Written once, in the interface language of that moment (as the score's points, 0.8.2). */}
-                {r.language && r.language !== i18n.language ? <> {t('vacancies.card.otherLanguage')}</> : null}
+                {lang.other ? <> <OtherLanguageNote lang={lang.lang} /></> : null}
                 {' '}{againButton}
               </p>
             ) : null}

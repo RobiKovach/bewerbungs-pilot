@@ -411,3 +411,17 @@ describe('new questions and another language', () => {
     expect(screen.queryByRole('button', { name: 'Change language' })).toBeNull();
   });
 });
+
+describe('a summary written in another language (0.18.1)', () => {
+  it('is marked and written again with rewrite: true', async () => {
+    const UK = { ...SUMMARY, areas: { ...SUMMARY.areas, experience: 'Досвід описано слабо.' } };
+    const { f, user } = open(view({ summary: UK }), { [SUMMARY_ROUTE]: () => ({ body: view({ summary: SUMMARY }) }) });
+    await openSummary(user);
+    expect(await screen.findByText('Written in another language')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Write the summary again' }));
+    expect(await screen.findByText('Experience text')).toBeInTheDocument();
+    expect(screen.queryByText('Written in another language')).toBeNull();
+    const [, init] = calls(f, SUMMARY_ROUTE)[0];
+    expect(JSON.parse(String(init!.body))).toEqual({ rewrite: true });
+  });
+});

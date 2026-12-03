@@ -34,9 +34,10 @@ const questionParams = { type: 'object', required: ['id', 'qid'], properties: { 
 const startBody = { type: 'object', additionalProperties: false, required: ['language'], properties: { language: LANGUAGE, replace: { type: 'boolean' } } };
 const answerBody = {
   type: 'object', additionalProperties: false, required: ['text', 'dontKnow', 'setCreatedAt'],
-  properties: { text: { type: 'string', maxLength: PREP_LIMITS.answer }, dontKnow: { type: 'boolean' }, setCreatedAt: { type: 'string', maxLength: 64 } },
+  properties: { text: { type: 'string', maxLength: PREP_LIMITS.answer }, dontKnow: { type: 'boolean' }, setCreatedAt: { type: 'string', maxLength: 64 }, rewrite: { type: 'boolean' } },
 };
-const emptyBody = { type: 'object', additionalProperties: false, properties: {} };
+/** `rewrite` (0.18.1): the same summary written again, in today's interface language; the figure stays. */
+const summaryBody = { type: 'object', additionalProperties: false, properties: { rewrite: { type: 'boolean' } } };
 
 /** Order of the set, ids and "code only in the practice task" are the server's: the AI's order is not relied on. */
 export function normalizeQuestions(out: QuestionsOutput): PrepQuestion[] {
@@ -159,7 +160,7 @@ export async function registerInterviewRoutes(app: FastifyInstance, d: Interview
 
   app.post('/api/applications/:id/interview/questions/:qid/answer', { schema: { params: questionParams, body: answerBody } }, async (req, reply) => {
     const { id, qid } = req.params as { id: string; qid: string };
-    const body = req.body as { text: string; dontKnow: boolean; setCreatedAt: string };
+    const body = req.body as { text: string; dontKnow: boolean; setCreatedAt: string; rewrite?: boolean };
     if (!body.dontKnow && !body.text.trim()) throw new AppError('BAD_REQUEST', 'an answer needs a text');
     const text = body.dontKnow ? '' : body.text.trim();
     return exclusive(id, 'answer', async (start) => {
@@ -168,6 +169,22 @@ export async function registerInterviewRoutes(app: FastifyInstance, d: Interview
       if (prep && prep.createdAt !== body.setCreatedAt) throw new AppError('CONFLICT', 'question set changed', 'packageChanged');
       const question = prep?.questions.find((q) => q.id === qid);
       if (!prep || !question) throw new AppError('NOT_FOUND', 'no such question');
+
+      if (body.rewrite === true) {
+        // 0.18.1: the same answer, its feedback written again in today's interface language. The old feedback stays
+        // until the new one is there, and "weak" is kept, so the summary and its figure stay as they are.
+        const old = question.answer;
+        if (!old?.feedback || old.text !== text || old.dontKnow !== body.dontKnow) throw new AppError('CONFLICT', 'the answer changed', 'packageChanged');
+        const { value } = await d.queue.runTagged<FeedbackOutput>(feedbackTask(contextOf(start, prep.language), question, { text, dontKnow: body.dontKnow }), abortOnClose(reply));
+        const current = stillCurrent(start, prep.createdAt);
+        const answer = current.prep?.questions.find((q) => q.id === qid)?.answer;
+        if (!current.prep || !answer?.feedback || answer.updatedAt !== old.updatedAt) throw new AppError('CONFLICT', 'changed while the AI worked', 'packageChanged');
+        answer.feedback = { ...settledFeedback(value, body.dontKnow), weak: answer.feedback.weak };
+        current.prep.updatedAt = now().toISOString();
+        prepStore.write(current.prep);
+        return viewOf(current.pkg);
+      }
+
       // Saved first: a failed or cancelled AI call never costs the person the answer.
       const updatedAt = now().toISOString();
       question.answer = { text, dontKnow: body.dontKnow, updatedAt, feedback: null };
@@ -187,16 +204,21 @@ export async function registerInterviewRoutes(app: FastifyInstance, d: Interview
     });
   });
 
-  app.post('/api/applications/:id/interview/summary', { schema: { params: idParams, body: emptyBody } }, async (req, reply) => {
+  app.post('/api/applications/:id/interview/summary', { schema: { params: idParams, body: summaryBody } }, async (req, reply) => {
     const { id } = req.params as { id: string };
+    const rewrite = (req.body as { rewrite?: boolean } | undefined)?.rewrite === true;
     return exclusive(id, 'summary', async (start) => {
       const prep = readPrep(id);
       if (!prep) throw new AppError('NOT_FOUND', 'no preparation');
       if (!allHaveFeedback(prep)) throw new AppError('CONFLICT', 'not all questions are done', 'prepNotFinished');
-      if (summaryFits(prep)) return viewOf(start);
+      const fits = summaryFits(prep);
+      if (fits && !rewrite) return viewOf(start);
       const fingerprint = answersFingerprint(prep);
+      // A rewrite only puts the words into today's interface language: the AI is anchored on the shown figure, and
+      // the figure and the one before it are kept whatever it answers.
+      const kept = fits && rewrite ? prep.summary : null;
 
-      const previousPercent = prep.summary?.percent ?? null;
+      const previousPercent = kept ? kept.percent : prep.summary?.percent ?? null;
       const out = await askChecked<SummaryOutput>(summaryTask(contextOf(start, prep.language), prep, previousPercent), (o) => summaryViolations(o, prep), 'summary', abortOnClose(reply));
 
       const current = stillCurrent(start, prep.createdAt);
@@ -204,7 +226,8 @@ export async function registerInterviewRoutes(app: FastifyInstance, d: Interview
       const weak = current.prep.questions.filter((q) => q.answer?.feedback?.weak).length;
       const at = now().toISOString();
       current.prep.summary = {
-        percent: chancePercent(out.percent, weak, current.prep.questions.length), previousPercent,
+        percent: kept ? kept.percent : chancePercent(out.percent, weak, current.prep.questions.length),
+        previousPercent: kept ? kept.previousPercent : previousPercent,
         areas: out.areas, biggestRisk: out.biggestRisk, fingerprint, createdAt: at,
       };
       current.prep.updatedAt = at;

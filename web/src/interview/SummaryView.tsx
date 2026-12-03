@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { OtherLanguageNote, otherLanguage } from '../components/OtherLanguage';
 import { ClaudeWorking } from '../profile/ClaudeWorking';
 import { NewQuestions, type ReplaceState } from './NewQuestions';
 import type { InterviewPrep, InterviewPrepView, PrepQuestion, PrepSummary } from '../types';
@@ -67,7 +68,7 @@ export function SummaryView({ applicationId, prep, readOnly, onView, onReplaced,
   onRepeatWeak: () => void;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const needed = !prep.summary && !readOnly;
   const [working, setWorking] = useState(needed);
   const [error, setError] = useState<unknown>(null);
@@ -77,13 +78,13 @@ export function SummaryView({ applicationId, prep, readOnly, onView, onReplaced,
   const generating = replace === 'working';
   const controller = useRef<AbortController | null>(null);
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (rewrite = false) => {
     const c = new AbortController();
     controller.current = c;
     setWorking(true);
     setError(null);
     try {
-      onView(await api.interviewSummary(applicationId, c.signal));
+      onView(await api.interviewSummary(applicationId, c.signal, rewrite));
     } catch (err) {
       if (!c.signal.aborted) {
         setError(err);
@@ -106,6 +107,8 @@ export function SummaryView({ applicationId, prep, readOnly, onView, onReplaced,
   const weak = prep.questions.filter((q) => q.answer?.feedback?.weak);
   const good = prep.questions.filter((q) => q.answer?.feedback && !q.answer.feedback.weak);
   const risk = summary ? prep.questions.find((q) => q.id === summary.biggestRisk.questionId) : undefined;
+  // Written in the interface language of its moment (0.18.1); no saved language, so the alphabet tells.
+  const lang = summary ? otherLanguage(null, [...AREAS.map((a) => summary.areas[a]), summary.biggestRisk.why], i18n.language) : { other: false, lang: null };
   return (
     <div className="card summary-view">
       <h2>{t('interview.summary.title')}</h2>
@@ -115,6 +118,14 @@ export function SummaryView({ applicationId, prep, readOnly, onView, onReplaced,
       {summary ? (
         <>
           <Chance summary={summary} />
+          {lang.other && !working ? (
+            <p className="other-language-line">
+              <OtherLanguageNote lang={lang.lang} />{' '}
+              {readOnly || generating ? null : (
+                <button type="button" className="btn small ghost" onClick={() => void run(true)}>{t('aiLanguage.rewriteSummary')}</button>
+              )}
+            </p>
+          ) : null}
           <Block title={t('interview.summary.areasTitle')}>
             <dl className="summary-areas">
               {AREAS.map((area) => (
