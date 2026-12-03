@@ -72,11 +72,14 @@ test('welcome steps: AI helper, profile from a CV, stories, a document and the m
 
   // The full profile steps (0.16.0: the short ones are the default; this person takes the long way).
   await page.getByRole('button', { name: 'I have no CV' }).click();
+  // Wait for the long steps' first screen: right after the click the short screen and its file field are still there,
+  // and a file put into that field is lost when it goes. That, not a slow first read, made CI #132–#155 fail here
+  // (the trace of #155 showed the old field `_r_2_` taking the file 3 ms after the click).
+  await expect(page.getByRole('button', { name: 'Fill in without a CV' })).toBeVisible();
 
   // Profile from the CV, every section confirmed.
   await page.locator('input[type=file]').first().setInputFiles(fixture('cv.pdf'));
-  // The first CV read is the cold start of the whole run (PDF text, first AI call): on a busy GitHub runner it has taken
-  // over 15 s (CI #144 and the version.json pushes of 0.16.0/0.16.1), so this one step gets more time.
+  // The first CV read is the cold start of the whole run (PDF text, first AI call), so this one step gets more time.
   await expect(page.getByRole('heading', { name: 'Check your details' })).toBeVisible({ timeout: 60_000 });
   const confirm = page.getByRole('button', { name: 'All correct' });
   await expect(confirm.first()).toBeVisible();
