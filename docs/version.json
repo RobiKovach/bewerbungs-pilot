@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "latest": "0.18.1",
+  "latest": "0.18.2",
   "released": "2026-12-03",
-  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.18.1",
+  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.18.2",
   "notes": {
-    "uk": "Тексти від ШІ, написані іншою мовою (після зміни мови програми), тепер позначені й мають кнопку, щоб написати їх ще раз: оцінка вакансії, «Про фірму», зауваження й підсумок підготовки до співбесіди.",
-    "en": "Texts the AI helper wrote in another language (after the app language was switched) are now marked, with a button to write them again: job offer scores, About the company, interview feedback and summary.",
-    "de": "Texte des KI-Assistenten in einer anderen Sprache (nach einem Sprachwechsel) sind jetzt markiert und lassen sich neu schreiben: Bewertung, „Über das Unternehmen“, Rückmeldung und Zusammenfassung der Interview-Vorbereitung.",
-    "ru": "Тексты от ИИ, написанные на другом языке (после смены языка программы), теперь отмечены, и их можно написать заново: оценка вакансии, «О компании», замечания и итог подготовки к собеседованию.",
-    "pl": "Teksty asystenta AI w innym języku (po zmianie języka programu) są teraz oznaczone i można je napisać jeszcze raz: ocena oferty, „O firmie”, uwagi i podsumowanie przygotowania do rozmowy.",
-    "ro": "Textele asistentului AI scrise în altă limbă (după schimbarea limbii programului) sunt acum marcate și pot fi scrise din nou: evaluarea ofertei, „Despre firmă”, observațiile și rezumatul pregătirii pentru interviu."
+    "uk": "«Повідомити про проблему»: нова помилка після «Дякуємо» знову відкриває форму, а та сама помилка не додається двічі після зміни мови. Технічні дані перевіряються суворіше.",
+    "en": "Report a problem: a new error after \"Thank you\" opens the form again, and the same error is not added twice after a language switch. Technical data is checked more strictly.",
+    "de": "„Problem melden“: Ein neuer Fehler nach „Danke“ öffnet das Formular wieder, und derselbe Fehler wird nach einem Sprachwechsel nicht doppelt eingetragen. Technische Angaben werden strenger geprüft.",
+    "ru": "«Сообщить о проблеме»: новая ошибка после «Спасибо» снова открывает форму, а та же ошибка не добавляется дважды после смены языка. Технические данные проверяются строже.",
+    "pl": "„Zgłoś problem”: nowy błąd po „Dziękujemy” znów otwiera formularz, a ten sam błąd nie jest dodawany dwa razy po zmianie języka. Dane techniczne są sprawdzane dokładniej.",
+    "ro": "„Raportează problema”: o eroare nouă după „Mulțumim” deschide din nou formularul, iar aceeași eroare nu se adaugă de două ori după schimbarea limbii. Datele tehnice sunt verificate mai strict."
   },
-  "sha256": "fa19790ad3ac97a0b94c4b5f9b8e2ee45922fc250184982bea58f997cfd3ce50"
+  "sha256": "6f929f003ae8975a90f77931baba3582b2359cf707a0c7bd1a88758198bf8616"
 }
