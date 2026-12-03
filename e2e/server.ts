@@ -12,7 +12,11 @@ const START_TIMEOUT_MS = 30_000;
 /** Everything the spec needs to reach the copy of the app started for the run. */
 export interface E2eEnv { url: string; port: number; key: string; dataDir: string; backupDir: string; cloudLog: string; testPages: string }
 
-export interface Running extends E2eEnv { stop(): Promise<void> }
+export interface Running extends E2eEnv {
+  stop(): Promise<void>;
+  /** Stops the server, runs `whileStopped` (a change to the files on disk), and starts it again on the same data. */
+  restart(whileStopped?: () => void): Promise<void>;
+}
 
 /**
  * Starts the built app on its own temporary data and backup folders, with scripted AI, mail written to files
@@ -53,27 +57,40 @@ export async function startApp(opts: StartOptions = {}): Promise<Running> {
   const pagesServer = await servePages(path.join(FIXTURES, 'company-board'));
   const pagesPort = (pagesServer.address() as { port: number }).port;
 
-  const child = spawn(process.execPath, [path.join(ROOT, 'server', 'dist', 'index.js'), ...(opts.realAi ? [] : ['--fake-llm']), '--fake-mail', '--no-open'], {
+  const launch = () => spawn(process.execPath, [path.join(ROOT, 'server', 'dist', 'index.js'), ...(opts.realAi ? [] : ['--fake-llm']), '--fake-mail', '--no-open'], {
     cwd: ROOT,
     env: { ...process.env, BP_DATA_DIR: dataDir, BP_BACKUP_DIR: backupDir, BP_UPDATE_URL: versionUrl, BP_CLOUD_URL: cloudUrl, BP_DEV_UPDATE_SOURCE: releaseUrl, BP_TEST_PAGES_PORT: String(pagesPort) },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
   const output: string[] = [];
-  child.stdout?.on('data', (b: Buffer) => output.push(b.toString()));
-  child.stderr?.on('data', (b: Buffer) => output.push(b.toString()));
+  const watch = (c: ReturnType<typeof launch>) => {
+    c.stdout?.on('data', (b: Buffer) => output.push(b.toString()));
+    c.stderr?.on('data', (b: Buffer) => output.push(b.toString()));
+    return c;
+  };
+  let child = watch(launch());
 
   const info = await waitForServerFile(path.join(dataDir, 'server.json'), child, output);
   const env: E2eEnv = { url: `http://127.0.0.1:${info.port}`, port: info.port, key: info.key, dataDir, backupDir, cloudLog, testPages: `http://127.0.0.1:${pagesPort}` };
 
-  return {
+  const running: Running = {
     ...env,
+    async restart(whileStopped) {
+      await shutdown({ ...env, url: running.url, key: running.key }, child);
+      fs.rmSync(path.join(dataDir, 'server.json'), { force: true });
+      whileStopped?.();
+      child = watch(launch());
+      const again = await waitForServerFile(path.join(dataDir, 'server.json'), child, output);
+      Object.assign(running, { url: `http://127.0.0.1:${again.port}`, port: again.port, key: again.key });
+    },
     async stop() {
-      await shutdown(env, child);
+      await shutdown({ ...env, url: running.url, key: running.key }, child);
       for (const srv of [versionServer, cloudServer, releaseServer, pagesServer]) await new Promise<void>((resolve) => srv.close(() => resolve()));
       fs.rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };
+  return running;
 }
 
 function serveJson(body: Buffer): Promise<http.Server> {

@@ -31,14 +31,21 @@ export const NEUTRAL_PATH = 'C:\\Users\\Max\\Documents\\BewerbungsPilot\\Backups
  * Runs in every page before the app: a mouse pointer and a click ring drawn on top (styled through element.style, as
  * the app's CSP blocks <style> tags), and a watcher that keeps machine paths and scripted-AI notes off the screen.
  */
-function overlay(neutral: string): void {
+function overlay({ neutral, hide }: { neutral: string; hide: string[] }): void {
   const PATH = /[A-Za-z]:\\Users\\[^\\\s"]+\\[^\s"]*/g;
-  const fixText = (s: string) => s.replace(PATH, neutral).replace(/\s*\(fake AI answer\)/g, '');
+  const fixText = (s: string) => s.replace(PATH, neutral).replace(/\s*\(fake AI answer\)/g, '')
+    // The test company site runs on this PC; on screen it reads as the invented company's address.
+    .replace(/127\.0\.0\.1(:\d+)?/g, 'beispielwerk.example');
   const scrub = (node: Node) => {
     const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const v = n.nodeValue ?? '';
-      if (/\\Users\\|fake AI answer/.test(v)) n.nodeValue = fixText(v);
+      if (/\\Users\\|fake AI answer|127\.0\.0\.1/.test(v)) n.nodeValue = fixText(v);
+      // Test-mode notes (the job agency is never asked there): their whole card goes.
+      if (hide.some((h) => v.includes(h))) {
+        const box = (n.parentElement?.closest('.card, .notice, [role=status]') ?? n.parentElement) as HTMLElement | null;
+        if (box) box.style.display = 'none';
+      }
     }
     if (node instanceof Element) {
       for (const el of Array.from(node.querySelectorAll('input, textarea')) as HTMLInputElement[]) {
@@ -139,10 +146,25 @@ export async function openApp(p: Page, app: Running): Promise<void> {
   await p.mouse.move(960 / 1.5, 600 / 1.5);
 }
 
+const OVERLAY_ARG = { neutral: NEUTRAL_PATH, hide: [t('vacancies.progress.doneNothingFound').slice(0, 30)] };
+
+/** Work the film should not show (setting up, waiting): the same kind of tab, nothing recorded. */
+export async function backstage(app: Running, browser: Browser, fn: (p: Page) => Promise<void>, opts: { dark?: boolean } = {}): Promise<void> {
+  const ctx = await browser.newContext({ locale: 'de-DE', colorScheme: opts.dark ? 'dark' : 'light', viewport: { width: 1536, height: 864 }, deviceScaleFactor: 1.25 });
+  await ctx.addInitScript(overlay, OVERLAY_ARG);
+  const p = await ctx.newPage();
+  try {
+    await openApp(p, app);
+    await fn(p);
+  } finally {
+    await ctx.close();
+  }
+}
+
 export interface SceneOptions { dark?: boolean; noApp?: boolean }
 
 /**
- * Records one scene: a new browser context (1280×720 CSS pixels at 1.5× = 1920×1080), the app opened, `fn` run, then the
+ * Records one scene: a new browser context (1536×864 CSS pixels at 1.25× = 1920×1080; narrower wraps the top menu), the app opened, `fn` run, then the
  * Playwright video converted to `OUT.video/<name>.mp4` (H.264, yuv420p, 30 fps, no audio). Returns the MP4 path.
  */
 export async function scene(app: Running, browser: Browser, name: string, fn: (p: Page) => Promise<void>, opts: SceneOptions = {}): Promise<string> {
@@ -151,10 +173,10 @@ export async function scene(app: Running, browser: Browser, name: string, fn: (p
   const ctx = await browser.newContext({
     locale: 'de-DE',
     colorScheme: opts.dark ? 'dark' : 'light',
-    viewport: { width: 1280, height: 720 },
-    deviceScaleFactor: 1.5,
+    viewport: { width: 1536, height: 864 },
+    deviceScaleFactor: 1.25,
   });
-  await ctx.addInitScript(overlay, NEUTRAL_PATH);
+  await ctx.addInitScript(overlay, OVERLAY_ARG);
   const p = await ctx.newPage();
   // The browser's own screencast (CDP): a frame whenever the screen changes, with its time. Playwright's video would
   // need an extra ffmpeg download; the frames are turned into a steady 30 fps film with the ffmpeg on this PC.
