@@ -28,7 +28,8 @@
     "dump:docx-controls": "node scripts/dump-docx-controls.mjs",
     "check:nachweis": "npm run check:nachweis -w server --",
     "test:stress": "node scripts/stress-tests.mjs",
-    "screenshots:guide": "playwright test -c e2e/guide.config.ts"
+    "screenshots:guide": "playwright test -c e2e/guide.config.ts",
+    "media:presentation": "playwright test -c e2e/presentation.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

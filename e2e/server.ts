@@ -19,14 +19,27 @@ export interface Running extends E2eEnv { stop(): Promise<void> }
  * and the update check pointed at a local copy of `version-newer.json`. Never touches the installed app:
  * a different data folder means a different server.json, and the server picks a free port itself.
  */
-export async function startApp(): Promise<Running> {
+export interface StartOptions {
+  /** The real AI helper chosen on this PC instead of the scripted one (presentation recordings). */
+  realAi?: boolean;
+  /** false: the update feed announces the running version, so no update bar shows. */
+  updateFeed?: boolean;
+}
+
+export async function startApp(opts: StartOptions = {}): Promise<Running> {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-e2e-'));
   const dataDir = path.join(base, 'data');
   const backupDir = path.join(base, 'backups');
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(backupDir, { recursive: true });
 
-  const versionServer = await serveFile(path.join(FIXTURES, 'version-newer.json'));
+  const feed = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'version-newer.json'), 'utf8')) as { latest: string; url: string };
+  if (opts.updateFeed === false) {
+    const current = (JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+    feed.latest = current;
+    feed.url = `https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v${current}`;
+  }
+  const versionServer = await serveJson(Buffer.from(JSON.stringify(feed)));
   const versionUrl = `http://127.0.0.1:${(versionServer.address() as { port: number }).port}/version.json`;
 
   // Our cloud service and the release download, both faked on this machine. The cloud writes what it receives to a
@@ -40,7 +53,7 @@ export async function startApp(): Promise<Running> {
   const pagesServer = await servePages(path.join(FIXTURES, 'company-board'));
   const pagesPort = (pagesServer.address() as { port: number }).port;
 
-  const child = spawn(process.execPath, [path.join(ROOT, 'server', 'dist', 'index.js'), '--fake-llm', '--fake-mail', '--no-open'], {
+  const child = spawn(process.execPath, [path.join(ROOT, 'server', 'dist', 'index.js'), ...(opts.realAi ? [] : ['--fake-llm']), '--fake-mail', '--no-open'], {
     cwd: ROOT,
     env: { ...process.env, BP_DATA_DIR: dataDir, BP_BACKUP_DIR: backupDir, BP_UPDATE_URL: versionUrl, BP_CLOUD_URL: cloudUrl, BP_DEV_UPDATE_SOURCE: releaseUrl, BP_TEST_PAGES_PORT: String(pagesPort) },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -63,8 +76,7 @@ export async function startApp(): Promise<Running> {
   };
 }
 
-function serveFile(file: string): Promise<http.Server> {
-  const body = fs.readFileSync(file);
+function serveJson(body: Buffer): Promise<http.Server> {
   const server = http.createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(body);
