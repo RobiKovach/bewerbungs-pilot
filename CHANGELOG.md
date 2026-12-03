@@ -2,6 +2,13 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.18.2
+
+- **Report a problem:** a new error while the window still says "Thank you" opens the form again with that error,
+  and the same error is not added twice after the app language was switched.
+- **Technical data is checked more strictly:** each field of a log line must have its own shape (error codes in capitals,
+  a known AI helper, no dots or colons in other values), and a log entry can never replace its own time, level or event.
+
 ## What's new in 0.18.1
 
 - **Texts the AI helper wrote in another language are marked.** The AI writes in the language the app had at that

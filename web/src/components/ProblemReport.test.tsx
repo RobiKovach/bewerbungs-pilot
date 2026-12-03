@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18n from 'i18next';
 import { useState } from 'react';
 import { SettingsProvider } from '../settings';
 import { mockFetch, type RouteHandler } from '../test/fetchMock';
@@ -88,6 +89,33 @@ describe('Report a problem (0.18.0)', () => {
     const buttons = await reportButton();
     await user.click(buttons[buttons.length - 1]!);
     expect(screen.getByLabelText('Your message')).toHaveValue('Error: LLM_LIMIT (limit)\n\nmy words');
+  });
+
+  it('0.18.2: a new error while "Thank you" is shown opens the form again with that error', async () => {
+    const { user } = setup({ profileEmail: 'max@example.de' });
+    await user.click((await reportButton())[0]!);
+    await user.type(screen.getByLabelText('Your message'), 'x');
+    await waitFor(() => expect(screen.getByLabelText('Your email (for our reply)')).toHaveValue('max@example.de'));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('Thank you! Your message was sent.');
+    await user.click(screen.getByRole('button', { name: 'more' }));
+    const buttons = await reportButton();
+    await user.click(buttons[buttons.length - 1]!);
+    expect(screen.queryByText('Thank you! Your message was sent.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Your message')).toHaveValue('Error: LLM_LIMIT (limit)\n\n');
+  });
+
+  it('0.18.2: the same error after a language switch is not added a second time', async () => {
+    const { user } = setup();
+    await user.click((await reportButton())[0]!);
+    try {
+      await i18n.changeLanguage('de');
+      const buttons = await screen.findAllByRole('button', { name: 'Problem melden' });
+      await user.click(buttons[0]!);
+      expect(screen.getByLabelText('Ihre Nachricht')).toHaveValue('Error: LLM_LIMIT (limit)\n\n');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('"What is sent?" shows exactly the technical data from the server', async () => {

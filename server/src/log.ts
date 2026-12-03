@@ -27,7 +27,7 @@ export function createFileLogger(dir: string, opts: { maxBytes?: number; maxFile
     try {
       fs.mkdirSync(dir, { recursive: true });
       rotateIfNeeded();
-      fs.appendFileSync(file(0), JSON.stringify({ ts: new Date().toISOString(), level, event, ...data }) + '\n', 'utf8');
+      fs.appendFileSync(file(0), JSON.stringify({ ...data, ts: new Date().toISOString(), level, event }) + '\n', 'utf8');
     } catch {
       // Logging must never crash the app.
     }

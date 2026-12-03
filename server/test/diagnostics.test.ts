@@ -44,6 +44,15 @@ describe('buildDiagnostics', () => {
     expect(out).toContain('"event":"x"');
   });
 
+  it('0.18.2: each field has its own shape — codes in capitals, a known helper, no dots or colons in free tokens', () => {
+    const out = buildDiagnostics({ ...base, logDir: logDir({ 'app.log': [
+      line({ level: 'warn', event: 'a1', code: 'kovach.de', provider: 'max-mustermann', kind: 'Lebenslauf.pdf', reason: 'mail:smtp.gmx.net', phase: 'sending', statusCode: '500' }),
+      line({ level: 'error', event: 'research.write_failed', code: 'LLM_LIMIT', provider: 'chatgpt', reason: 'packageChanged', attempt: 2 }),
+    ] }) });
+    for (const bad of ['kovach.de', 'max-mustermann', 'Lebenslauf', 'smtp.gmx', '"statusCode":"500"']) expect(out).not.toContain(bad);
+    for (const good of ['"phase":"sending"', 'research.write_failed', '"code":"LLM_LIMIT"', '"provider":"chatgpt"', '"reason":"packageChanged"', '"attempt":2']) expect(out).toContain(good);
+  });
+
   it('keeps the last 50, reading app.1.log before app.log', () => {
     const mk = (from: number) => Array.from({ length: 30 }, (_, i) => line({ level: 'warn', event: `e${from + i}` }));
     const out = buildDiagnostics({ ...base, logDir: logDir({ 'app.1.log': mk(0), 'app.log': mk(30) }) });

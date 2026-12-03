@@ -19,13 +19,19 @@ export function Layout({ route, onQuit, showNav, demo = false, onLeaveDemo, chil
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Kept here, not in the window: closing and reopening it (or moving to another page) does not lose the typed text.
   const [feedbackDraft, setFeedbackDraft] = useState<FeedbackDraft>(emptyFeedbackDraft);
+  const [feedbackSeq, setFeedbackSeq] = useState(0);
   // 0.18.0: every error can open the window ("Report this problem"), also during the welcome steps. Not in the demo.
   const feedbackApi = useMemo<FeedbackApi | null>(() => (demo ? null : {
     open(from?: ProblemSource) {
       if (from) {
-        const line = `${t('feedback.errorLine')} ${from.code}${from.reason ? ` (${from.reason})` : ''}`;
-        // A second error while the window is open keeps the typed text and does not repeat a line already there.
-        setFeedbackDraft((d) => ({ ...d, kind: 'problem', diagnostics: true, text: d.text.includes(line) ? d.text : `${line}\n\n${d.text}` }));
+        const tail = `${from.code}${from.reason ? ` (${from.reason})` : ''}`;
+        const line = `${t('feedback.errorLine')} ${tail}`;
+        // A second error while the window is open keeps the typed text and does not repeat a line already there, even
+        // one written in the language the app had before (0.18.2: compared by the code, not the translated word).
+        const there = (text: string) => text.split('\n').some((l) => l.trimEnd().endsWith(` ${tail}`));
+        setFeedbackDraft((d) => ({ ...d, kind: 'problem', diagnostics: true, text: there(d.text) ? d.text : `${line}\n\n${d.text}` }));
+        // 0.18.2: a window still showing "Thank you" starts again as a form with this error.
+        setFeedbackSeq((n) => n + 1);
       }
       setFeedbackOpen(true);
     },
@@ -56,7 +62,7 @@ export function Layout({ route, onQuit, showNav, demo = false, onLeaveDemo, chil
         <UpdateBanner />
         {showNav ? <UsageNotice /> : null}
         {/* During the welcome steps it opens only from an error: that is where a newcomer gets stuck. */}
-        {feedbackOpen && !demo ? <div className="content"><FeedbackDialog draft={feedbackDraft} onDraft={setFeedbackDraft} onClose={() => setFeedbackOpen(false)} /></div> : null}
+        {feedbackOpen && !demo ? <div className="content"><FeedbackDialog key={feedbackSeq} draft={feedbackDraft} onDraft={setFeedbackDraft} onClose={() => setFeedbackOpen(false)} /></div> : null}
         <main className="content">{children}</main>
       </div>
     </FeedbackContext.Provider>

@@ -9,8 +9,19 @@ import path from 'node:path';
 export const MAX_DIAGNOSTICS_BYTES = 16_384;
 const MAX_LINES = 50;
 const ALLOWED = ['ts', 'level', 'event', 'code', 'reason', 'statusCode', 'provider', 'kind', 'attempt', 'phase', 'step'] as const;
-/** A value from a fixed list in our code looks like this; anything else (a sentence, a file name, an address) is dropped. */
-const TOKEN = /^[A-Za-z0-9_.:-]{1,64}$/;
+/**
+ * Each field has its own shape (0.18.2): a value from a fixed list in our code looks like this; anything else (a sentence, a
+ * file name, an address, a host) is dropped. Only the event, which our code always writes itself, may hold a dot.
+ */
+const SHAPES: Record<string, RegExp> = {
+  ts: /^[0-9TZ:.-]{1,32}$/,
+  level: /^(warn|error)$/,
+  event: /^[A-Za-z][A-Za-z0-9_.]{0,63}$/,
+  code: /^[A-Z][A-Z0-9_]{0,63}$/,
+  provider: /^(claude|chatgpt)$/,
+};
+const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
+const NUMBERS = new Set<string>(['statusCode', 'attempt']);
 const LOG_FILES = ['app.1.log', 'app.log']; // oldest first
 
 export interface DiagnosticsInput {
@@ -40,8 +51,8 @@ function clean(raw: string): string | null {
   const kept: Record<string, unknown> = {};
   for (const k of ALLOWED) {
     const v = rec[k];
-    if (typeof v === 'number' && Number.isFinite(v)) kept[k] = v;
-    else if (typeof v === 'string' && (k === 'ts' ? /^[0-9TZ:.-]{1,32}$/.test(v) : TOKEN.test(v))) kept[k] = v;
+    if (NUMBERS.has(k)) { if (typeof v === 'number' && Number.isFinite(v)) kept[k] = v; }
+    else if (typeof v === 'string' && (SHAPES[k] ?? TOKEN).test(v)) kept[k] = v;
   }
   return typeof kept.event === 'string' ? JSON.stringify(kept) : null;
 }

@@ -11,6 +11,13 @@ describe('createFileLogger', () => {
     const line = JSON.parse(fs.readFileSync(path.join(dir, 'app.log'), 'utf8').trim());
     expect(line).toMatchObject({ level: 'info', event: 'started', port: 4280 });
   });
+  it('0.18.2: data never replaces the time, level or event of a line', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-log-'));
+    createFileLogger(dir).info('started', { level: 'error', event: 'Lebenslauf Max.pdf', ts: 'x', port: 4280 });
+    const line = JSON.parse(fs.readFileSync(path.join(dir, 'app.log'), 'utf8').trim());
+    expect(line).toMatchObject({ level: 'info', event: 'started', port: 4280 });
+    expect(line.ts).not.toBe('x');
+  });
   it('rotates and keeps at most maxFiles files', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-log-'));
     const log = createFileLogger(dir, { maxBytes: 200, maxFiles: 3 });
