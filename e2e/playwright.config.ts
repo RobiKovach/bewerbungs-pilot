@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   // The guide's screenshots run on their own (npm run screenshots:guide, 0.18.0).
-  testIgnore: ['guide/**'],
+  testIgnore: ['guide/**', 'presentation/**'],
   outputDir: '.out/results',
   globalSetup: './global-setup.ts',
   fullyParallel: false,
