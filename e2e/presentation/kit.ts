@@ -40,7 +40,9 @@ function overlay({ neutral, hide }: { neutral: string; hide: string[] }): void {
     const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const v = n.nodeValue ?? '';
-      if (/\\Users\\|fake AI answer|127\.0\.0\.1/.test(v)) n.nodeValue = fixText(v);
+      // Only when it really changes: the neutral path itself contains \Users\, and every write is a new mutation
+      // (2026-12-08: an unconditional write looped forever on the settings page and froze the recording).
+      if (/\\Users\\|fake AI answer|127\.0\.0\.1/.test(v)) { const f = fixText(v); if (f !== v) n.nodeValue = f; }
       // Test-mode notes (the job agency is never asked there): their whole card goes.
       if (hide.some((h) => v.includes(h))) {
         const box = (n.parentElement?.closest('.card, .notice, [role=status]') ?? n.parentElement) as HTMLElement | null;
@@ -49,7 +51,7 @@ function overlay({ neutral, hide }: { neutral: string; hide: string[] }): void {
     }
     if (node instanceof Element) {
       for (const el of Array.from(node.querySelectorAll('input, textarea')) as HTMLInputElement[]) {
-        if (/\\Users\\/.test(el.value)) el.value = fixText(el.value);
+        if (/\\Users\\/.test(el.value)) { const f = fixText(el.value); if (f !== el.value) el.value = f; }
       }
     }
   };

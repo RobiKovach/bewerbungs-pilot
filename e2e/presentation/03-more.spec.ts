@@ -133,7 +133,8 @@ test('more: S08–S13', async ({ browser }: { browser: Browser }) => {
 
     check(await scene(app, browser, 'S11-Sprachen', async (p) => {
       await go(p, app, 'vacancies');
-      const select = p.getByRole('combobox', { name: t('language.label') }).first();
+      // By class: the label itself changes with the language.
+      const select = p.locator('.lang-switch select').first();
       await point(p, select);
       for (const lang of ['uk', 'en', 'ru', 'pl', 'ro', 'de']) {
         await select.selectOption(lang);
