@@ -32,7 +32,8 @@ for (const file of files.filter((f) => f.endsWith('.mp4'))) {
   console.log(`${name}  ${Number(info.format.duration).toFixed(1)} s`);
 }
 
-for (const file of files.filter((f) => f.endsWith('.png') && !f.includes(`${path.sep}Anleitung${path.sep}`))) {
+// Rendered Word pages (`-word-`) are A4 pictures of a document, not screen captures.
+for (const file of files.filter((f) => f.endsWith('.png') && !f.includes(`${path.sep}Anleitung${path.sep}`) && !/-word-\d+\.png$/.test(f))) {
   const s = probe(file).streams[0];
   if (s.width !== 1920 || s.height !== 1080) problems.push(`${path.relative(root, file)}: ${s.width}×${s.height}`);
 }
