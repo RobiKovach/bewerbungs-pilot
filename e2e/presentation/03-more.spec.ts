@@ -59,13 +59,12 @@ test('more: S08–S13', async ({ browser }: { browser: Browser }) => {
 
     check(await scene(app, browser, 'S08-Bewerbungen', async (p) => {
       await go(p, app, 'applications');
-      await still(p, 'S08-liste');
-      await glide(p, 500, 3000);
-      await pause(p, 1500);
-      const stats = p.getByRole('heading', { name: t('applications.stats.title') });
-      await stats.scrollIntoViewIfNeeded();
-      await pause(p, 2500);
       await still(p, 'S08-statistik');
+      await pause(p, 1500);
+      // The statistics are at the top of the page; the list of applications only shows after scrolling.
+      await glide(p, 950, 3500);
+      await pause(p, 2500);
+      await still(p, 'S08-liste');
       await go(p, app, `applications/${sentId}`);
       const history = p.getByRole('heading', { name: t('applications.history.title') });
       await history.scrollIntoViewIfNeeded();
