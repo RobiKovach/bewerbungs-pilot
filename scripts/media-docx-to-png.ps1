@@ -13,7 +13,8 @@ $word.Visible = $false
 $word.DisplayAlerts = 0
 try {
   $doc = $word.Documents.Open((Resolve-Path -LiteralPath $Docx).Path, $false, $true)
-  try { $doc.SaveAs2($pdf, 17) } finally { $doc.Close($false) }
+  # [string]: a path from Join-Path reaches COM wrapped as a PSObject and Word then waits forever (2026-12-08).
+  try { $doc.ExportAsFixedFormat([string]$pdf, 17) } finally { $doc.Close($false) }
 } finally {
   $word.Quit()
   [void][Runtime.InteropServices.Marshal]::ReleaseComObject($word)
