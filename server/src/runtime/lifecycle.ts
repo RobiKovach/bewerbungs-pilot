@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { readJson } from '../data/atomic.js';
 import type { Logger } from '../log.js';
-import { isAlive, type ServerInfo } from './instance.js';
+import { isAppProcess, type ServerInfo } from './instance.js';
 import { removeSync } from '../data/remove.js';
 
 export interface InstanceLock { release(): void }
@@ -28,7 +28,7 @@ export function acquireInstanceLock(file: string, pid: number = process.pid): In
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
       const owner = readLockPid(file);
-      if (owner !== null && isAlive(owner)) return null;
+      if (owner !== null && isAppProcess(owner)) return null;
       // Stale: re-check right before removing so we don't delete a lock someone else just took over.
       if (readLockPid(file) === owner) removeSync(file);
       continue;

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readJson } from '../data/atomic.js';
 
 /** `key`: this launch's key (see launch-key.ts); missing in files written before 0.8.3. */
@@ -7,6 +8,30 @@ export interface RunningInstance { port: number; key: string }
 
 export function isAlive(pid: number): boolean {
   try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+/** Image name of a running process ("node.exe"), or null when it can't be read (not Windows, tasklist failed). */
+export function processImageName(pid: number): string | null {
+  if (process.platform !== 'win32') return null;
+  try {
+    const out = execFileSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+    // `"node.exe","1234",...`; with no match a localized "INFO: …" line, which is no CSV.
+    const m = /^"([^"]+)","(\d+)"/m.exec(out);
+    return m && Number(m[2]) === pid ? m[1]! : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Is `pid` still one of our servers? A pid from server.lock / server.json may belong to a different program by now:
+ * after a restart Windows reuses pids (0.18.3: the lock pointed at ShellHost.exe and the app waited for itself
+ * forever). Only a node process counts; if the name can't be read, a live pid counts, as before.
+ */
+export function isAppProcess(pid: number, imageName: (pid: number) => string | null = processImageName): boolean {
+  if (!isAlive(pid)) return false;
+  const name = imageName(pid);
+  return name === null || name.toLowerCase() === 'node.exe' || name.toLowerCase() === 'node';
 }
 
 // A second double-click on the shortcut must reuse the running server, not start another one.

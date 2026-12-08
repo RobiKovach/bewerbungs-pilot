@@ -2,6 +2,13 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.18.3
+
+- **The app starts again after a restart of the computer.** If the computer was shut down while BewerbungsPilot was
+  open, Windows could later give the old process number to a different program. The app then thought it was still
+  running, waited for itself and only said "the program did not answer". Now it checks that the process is really
+  BewerbungsPilot and otherwise starts normally. The same check is used for the demo copy before "Update now".
+
 ## What's new in 0.18.2
 
 - **Report a problem:** a new error while the window still says "Thank you" opens the form again with that error,

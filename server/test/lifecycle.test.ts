@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { acquireInstanceLock, createShutdown, removeServerInfoIfOwn } from '../src/runtime/lifecycle.js';
-import { waitForRunningInstance } from '../src/runtime/instance.js';
+import { isAppProcess, waitForRunningInstance } from '../src/runtime/instance.js';
+import { spawn } from 'node:child_process';
 import { nullLogger } from '../src/log.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bp-life-'));
@@ -30,6 +31,26 @@ describe('acquireInstanceLock', () => {
     expect(lock).not.toBeNull();
     expect(fs.readFileSync(file, 'utf8')).toBe(String(process.pid));
     lock!.release();
+  });
+  // 0.18.3: after a restart Windows gave the old server's pid to ShellHost.exe; the app then waited for itself forever.
+  it.runIf(process.platform === 'win32')('takes over a lock whose pid now belongs to a different (non-node) program', () => {
+    const other = spawn('cmd.exe', ['/c', 'ping -n 30 127.0.0.1 >nul'], { windowsHide: true, stdio: 'ignore' });
+    try {
+      const file = path.join(tmp(), 'server.lock');
+      fs.writeFileSync(file, String(other.pid));
+      const lock = acquireInstanceLock(file);
+      expect(lock).not.toBeNull();
+      expect(fs.readFileSync(file, 'utf8')).toBe(String(process.pid));
+      lock!.release();
+    } finally {
+      other.kill();
+    }
+  });
+  it('isAppProcess: only a live node process counts; an unreadable name keeps the old behaviour', () => {
+    expect(isAppProcess(process.pid, () => null)).toBe(true);
+    expect(isAppProcess(process.pid, () => 'ShellHost.exe')).toBe(false);
+    expect(isAppProcess(process.pid, () => 'node.exe')).toBe(true);
+    expect(isAppProcess(DEAD_PID, () => 'node.exe')).toBe(false);
   });
   it('takes over an empty or garbled lock file (crash while writing it)', () => {
     const file = path.join(tmp(), 'server.lock');

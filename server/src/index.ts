@@ -36,7 +36,7 @@ import { ProfileStore } from './profile/store.js';
 import { resolveBackupFolder } from './backup/folder.js';
 import { Activity } from './runtime/activity.js';
 import { openBrowser, openFolder } from './runtime/browser.js';
-import { findRunningInstance, isAlive, waitForRunningInstance, type RunningInstance, type ServerInfo } from './runtime/instance.js';
+import { findRunningInstance, isAppProcess, waitForRunningInstance, type RunningInstance, type ServerInfo } from './runtime/instance.js';
 import { cookieName, newLaunchKey, openUrl } from './runtime/launch-key.js';
 import { LAUNCH_CODE, LaunchCodes, removeOldLaunchPages, waitForRedeem } from './runtime/launch-code.js';
 import { acquireInstanceLock, createShutdown } from './runtime/lifecycle.js';
@@ -286,7 +286,7 @@ async function main(): Promise<void> {
         if (demo) return false;
         try {
           const info = readJson<ServerInfo>(dataPaths(demoDataRoot(paths.root)).server);
-          return Boolean(info && typeof info.pid === 'number' && isAlive(info.pid));
+          return Boolean(info && typeof info.pid === 'number' && isAppProcess(info.pid));
         } catch { return false; }
       },
       apply: {
