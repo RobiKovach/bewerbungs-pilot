@@ -2,6 +2,16 @@
 
 Newest first. The short version of every release is also on the [Releases page](https://github.com/RobiKovach/bewerbungs-pilot/releases).
 
+## What's new in 0.19.0
+
+- **More job offers: remote across Germany.** Unless your job wishes say "at the workplace" only, every search also asks
+  the Federal Employment Agency for each job title with "remote" and without a place. The app reads those offers and keeps
+  only the ones whose text says fully remote ("100% Remote", "vollständig remote", "ortsunabhängig" …); the card says
+  "Remote · Germany". Offers dropped this way are not read again for 60 days.
+- **Follow a company in one click.** When the research of a card finds the company's careers page on a supported system,
+  the card asks "Follow it?" — Follow or No (remembered). The same suggestions are listed under "Companies I follow".
+- **Two more careers-page systems:** SmartRecruiters and Workable, next to Greenhouse, Lever, Ashby and Personio.
+
 ## What's new in 0.18.3
 
 - **The app starts again after a restart of the computer.** If the computer was shut down while BewerbungsPilot was

@@ -50,6 +50,8 @@ test('accessibility: main pages have no serious or critical axe findings (light 
     await next().click();
     await p.getByRole('button', { name: 'Show me the offers' }).click();
     await expect(p.getByRole('heading', { name: 'Job offers', level: 1 })).toBeVisible();
+    // 0.19.0: the first search after the welcome steps finds the test remote offer (Fernwerk GmbH); wait for it to end.
+    await expect.poll(() => p.evaluate(async () => ((await (await fetch('/api/vacancies/search')).json()) as { state: string }).state), { timeout: 120_000 }).toBe('done');
 
     const add = (text: string) => p.evaluate(async (t) => {
       const res = await fetch('/api/vacancies/manual', { method: 'POST', headers: { 'content-type': 'application/json', 'x-bp-client': '1' }, body: JSON.stringify({ text: t }) });
@@ -59,10 +61,12 @@ test('accessibility: main pages have no serious or critical axe findings (light 
     await add(offer('Frontend-Entwickler (m/w/d)', 'Alpha Web GmbH', 'jobs@alpha.example'));
     await add(offer('Webentwickler WordPress (m/w/d)', 'Beta Medien GmbH', 'karriere@beta.example'));
     await p.reload();
-    await expect(p.locator('input.vacancy__select')).toHaveCount(2);
+    await expect(p.locator('input.vacancy__select')).toHaveCount(3);
     await scan(p, 'vacancies', found);
 
-    for (const box of await p.locator('input.vacancy__select').all()) await box.check();
+    for (const title of ['Frontend-Entwickler (m/w/d)', 'Webentwickler WordPress (m/w/d)']) {
+      await p.getByRole('checkbox', { name: `Select ${title}`, exact: true }).check();
+    }
     await p.getByRole('button', { name: 'Prepare applications (2)' }).click();
     await p.getByRole('button', { name: 'Not now' }).click();
     await expect(p.getByText('Applications ready to review: 2')).toBeVisible({ timeout: 120_000 });

@@ -52,7 +52,7 @@ describe('planQueries', () => {
   it('caps at MAX_QUERIES and says so; skips blank and repeated titles', () => {
     const many = Array.from({ length: 20 }, (_, i) => `T${i}`);
     const r = planQueries(w({ jobTitles: [...many, ' ', 'T0'], locations: many }), 14);
-    expect(r.queries).toHaveLength(MAX_QUERIES);
+    expect(r.queries.filter((q) => !q.remoteDe)).toHaveLength(MAX_QUERIES);
     expect(r.truncated).toBe(true);
   });
   it('passes the Zeitarbeit switch through', () => {

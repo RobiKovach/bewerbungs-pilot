@@ -7,7 +7,7 @@ import { AppError } from '../src/errors.js';
 import { LlmQueue } from '../src/llm/queue.js';
 import { nullLogger, type Logger } from '../src/log.js';
 import { buildSearchUrl } from '../src/vacancies/sources/arbeitsagentur.js';
-import { MAX_REMOTE_DETAILS, planQueries, SearchJob } from '../src/vacancies/search-job.js';
+import { MAX_QUERIES, MAX_REMOTE_DETAILS, MAX_REMOTE_QUERIES, planQueries, SearchJob } from '../src/vacancies/search-job.js';
 import { REMOTE_REJECT_DAYS, MAX_REMOTE_REJECTS, RemoteRejects } from '../src/vacancies/remote-rejects.js';
 import type { SearchQuery, SourceHit } from '../src/vacancies/sources/types.js';
 import { VacancyStore } from '../src/vacancies/store.js';
@@ -61,6 +61,20 @@ describe('remote queries (0.19.0)', () => {
     expect(planQueries(w({ jobTitles: ['A'], locations: ['X'], remote: 'onsite' }), 28).queries.map((q) => q.remoteDe)).toEqual([false]);
     expect(planQueries(w({ jobTitles: ['A'], locations: ['X'], remote: 'remote' }), 28).queries.map((q) => [q.location, q.remoteDe])).toEqual([[null, true]]);
   });
+  it('many titles and kinds: the city queries cannot crowd out the remote ones (own cap, "work" only)', () => {
+    const titles = Array.from({ length: 11 }, (_, i) => `T${i}`);
+    const { queries, truncated } = planQueries(w({ jobTitles: titles, locations: ['Dresden'], remote: 'hybrid', employmentTypes: ['fulltime', 'internship', 'apprenticeship'] }), 28);
+    const remote = queries.filter((q) => q.remoteDe);
+    expect(queries.filter((q) => !q.remoteDe)).toHaveLength(MAX_QUERIES);
+    expect(remote.map((q) => [q.jobTitle, q.kind])).toEqual(titles.map((t) => [t, 'work']));
+    expect(truncated).toBe(true);
+    const many = Array.from({ length: MAX_REMOTE_QUERIES + 2 }, (_, i) => `R${i}`);
+    expect(planQueries(w({ jobTitles: many, locations: ['Dresden'], remote: 'any' }), 28).queries.filter((q) => q.remoteDe)).toHaveLength(MAX_REMOTE_QUERIES);
+    // Remote only: the remote queries are the search, every kind, up to MAX_QUERIES.
+    const only = planQueries(w({ jobTitles: ['A'], locations: [], remote: 'remote', employmentTypes: ['fulltime', 'apprenticeship'] }), 28).queries;
+    expect(only.map((q) => q.kind)).toEqual(['work', 'apprenticeship']);
+  });
+
   it('a remote query asks for "<title> remote" without a place', () => {
     const q = planQueries(w({ jobTitles: ['Webentwickler'], locations: ['Dresden'], radiusKm: 20, remote: 'hybrid' }), 28).queries[1];
     const u = new URL(buildSearchUrl(q, 1));

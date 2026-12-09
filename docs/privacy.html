@@ -12,7 +12,7 @@
   <header>
     <nav><a href="./">Home</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/RobiKovach/bewerbungs-pilot">Source code</a></nav>
     <h1>Privacy policy</h1>
-    <p class="lead">BewerbungsPilot · effective 2 December 2026</p>
+    <p class="lead">BewerbungsPilot · effective 9 December 2026</p>
   </header>
 
   <h2>In short</h2>
@@ -74,17 +74,23 @@
     To search for job offers, the app sends your job titles, place, search radius and search filters to
     <code>rest.arbeitsagentur.de</code>, the public job board of the Bundesagentur für Arbeit. No name or contact data is
     sent. If you switch on the <strong>daily search</strong> in Settings, the same search runs once a day by itself while
-    the app is running.
+    the app is running. Unless your job wishes say "at the workplace" only, each search also asks for every job title (up to 15) with
+    the word "remote" added and without a place (offers working fully remote anywhere in Germany); the app then reads
+    these offers' texts and keeps only those that really are fully remote.
   </p>
 
   <h3 id="careers">Careers pages of companies you follow</h3>
   <p>
     If you add a company under <strong>Companies I follow</strong>, the app reads that company's public job list from the
     applicant system the company uses — Greenhouse (<code>boards-api.greenhouse.io</code>), Lever (<code>api.lever.co</code>
-    or <code>api.eu.lever.co</code>), Ashby (<code>api.ashbyhq.com</code>) or Personio (<code>&lt;company&gt;.jobs.personio.de</code>):
+    or <code>api.eu.lever.co</code>), Ashby (<code>api.ashbyhq.com</code>), Personio (<code>&lt;company&gt;.jobs.personio.de</code>), SmartRecruiters
+    (<code>api.smartrecruiters.com</code>) or Workable (<code>www.workable.com</code>, which forwards to <code>apply.workable.com</code>):
     once when you add it and then with each search, at most once every six hours. Only the company's account name from the
     link you pasted is sent — nothing about you, not your job titles and not your place; the offers are filtered on your PC.
-    Removing a company stops this; the offers already found stay in your list.
+    Removing a company stops this; the offers already found stay in your list. For SmartRecruiters the list has no texts, so
+    the app also asks for the text of the offers that fit your job titles and places (at most 20 per company and read).
+    When the research of a card ("About the company") finds a link to such a careers page, the app only suggests
+    following it; nothing is read from that system until you choose "Follow". "No" is remembered on your PC.
   </p>
 
   <h3>Websites of links you paste</h3>

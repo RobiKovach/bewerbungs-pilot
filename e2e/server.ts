@@ -120,6 +120,12 @@ function servePages(dir: string): Promise<http.Server> {
       res.end(JSON.stringify(leverBoard()));
       return;
     }
+    // The same company's Workable board (0.19.0), linked from its vacancy page: the research suggests following it.
+    if ((req.url ?? '').split('?')[0] === '/feeds/workable/beispielwerk') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ name: 'Beispielwerk', jobs: [{ title: 'Projektmanager (m/w/d)', shortcode: 'E2EPM1', employment_type: 'Full-time', published_on: new Date().toISOString().slice(0, 10), city: 'Dresden', url: 'https://apply.workable.com/j/E2EPM1', description: '<p>Projekte leiten.</p>' }] }));
+      return;
+    }
     const file = routes[(req.url ?? '').split('?')[0]];
     if (!file) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found'); return; }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });

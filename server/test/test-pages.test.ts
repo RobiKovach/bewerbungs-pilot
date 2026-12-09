@@ -1,3 +1,5 @@
+import { testSource } from '../src/vacancies/sources/test-pages.js';
+import { isFullyRemote } from '../src/vacancies/remote-check.js';
 import { describe, it, expect } from 'vitest';
 import { addressRules, testPagesPort } from '../src/vacancies/sources/test-pages.js';
 
@@ -38,5 +40,18 @@ describe('test pages (end-to-end fixture server)', () => {
     for (const bad of ['', 'abc', '80', '70000', '45123x']) {
       expect(testPagesPort({ ...TEST_MODE, BP_TEST_PAGES_PORT: bad }, ['--fake-mail'])).toBeNull();
     }
+  });
+});
+
+describe('the test-mode Arbeitsagentur (0.19.0)', () => {
+  const q = (remoteDe: boolean) => ({ jobTitle: 'Frontend-Entwickler', location: remoteDe ? null : 'Dresden', radiusKm: remoteDe ? null : 25, kind: 'work' as const, workTimes: [], publishedWithinDays: 14, includeTemporaryAgencies: false, remoteDe });
+  const never = new AbortController().signal;
+  it('answers only the remote search: one fully remote offer and one hybrid; the real service is never asked', async () => {
+    expect(await testSource.search(q(false), never)).toEqual([]);
+    const hits = await testSource.search(q(true), never);
+    expect(hits.map((h) => h.sourceId)).toEqual(['e2e-remote-1', 'e2e-hybrid-2']);
+    expect(isFullyRemote(hits[0].title, (await testSource.details('e2e-remote-1', never))?.text ?? '', 'unknown')).toBe(true);
+    expect(isFullyRemote(hits[1].title, (await testSource.details('e2e-hybrid-2', never))?.text ?? '', 'unknown')).toBe(false);
+    expect(await testSource.details('other', never)).toBeNull();
   });
 });

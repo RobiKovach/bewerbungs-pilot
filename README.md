@@ -215,7 +215,11 @@ from 0 to 100 and says in two or three points why it fits and what is missing.
 - Offers you applied to (package sent, or marked "submitted on the website") move to their own **Applied** tab
   with the date; open the package from there or hide the offer. Offers you added yourself are never shown as a weak
   match and come first in **New**.
-- **Companies I follow** and **Suggest similar titles**: see "What's new in 0.14.0".
+- **Companies I follow** and **Suggest similar titles**: see "What's new in 0.14.0". Since 0.19.0 also SmartRecruiters
+  and Workable, and the research of a card suggests following a company whose careers page it found.
+- **Remote across Germany** (0.19.0): unless your wishes say "at the workplace" only, every search also looks for
+  fully remote offers anywhere in Germany. Only offers whose text says fully remote (e.g. "100% Remote") are kept;
+  their card says "Remote · Germany".
 - Up to 50 new offers per search; the search runs in the background and can be stopped at any time.
 - Stored on your computer: `%LOCALAPPDATA%\BewerbungsPilot\vacancies\`. The job search only talks to
   `rest.arbeitsagentur.de` and to the job lists of the companies you follow. A pasted link (not Arbeitsagentur) is opened only when you give no text, in a separate

@@ -550,6 +550,12 @@ test('a pasted link to a vacancy on the company site: the page and its Impressum
   await expect(card.getByText(fact)).toBeVisible();
   await expect(card.getByText(flag)).toBeVisible();
   await expect(card.getByText('only for you, not used in the letter')).toBeVisible();
+  // 0.19.0: the vacancy page links the company's Workable board → "Follow it?" on the card; following adds the company.
+  await expect(card.getByText('This company posts its job offers on Workable. Follow it?')).toBeVisible({ timeout: 30_000 });
+  await card.getByRole('button', { name: 'Follow', exact: true }).click();
+  await expect(card.getByText(/Follow it?/)).toHaveCount(0, { timeout: 30_000 });
+  const followed = await page.evaluate(async () => (await (await fetch('/api/companies')).json()) as { companies: Array<{ name: string; service: string }> });
+  expect(followed.companies).toEqual([expect.objectContaining({ name: 'Beispielwerk Software GmbH', service: 'workable' })]);
   const kununu = card.getByRole('link', { name: 'Reviews on Kununu ↗' });
   await expect(kununu).toHaveAttribute('href', /^https:\/\/www\.kununu\.com\/de\/search\?q=Beispielwerk/);
   await expect(kununu).toHaveAttribute('rel', 'noopener noreferrer');
@@ -623,6 +629,11 @@ test('similar titles are added only when ticked; a followed company brings its f
   await expect(card.getByText("from the company's careers page")).toBeVisible();
   await expect(card.getByText('Beispielwerk Digital GmbH')).toBeVisible();
   await expect(page.getByRole('article').filter({ hasText: 'Buchhalter' })).toHaveCount(0);
+  // 0.19.0: the remote search across Germany brings the fully remote offer; the hybrid one is dropped by its text.
+  const remote = page.getByRole('article').filter({ hasText: 'Fernwerk GmbH' });
+  await expect(remote.getByText(/Hamburg · Remote · Germany/)).toBeVisible();
+  await expect(page.getByRole('article').filter({ hasText: 'Pendel AG' })).toHaveCount(0);
+  await expect(page.getByRole('article').filter({ hasText: 'Projektmanager' })).toHaveCount(0);
 });
 
 test('0.16.0: short welcome steps, then three offers prepared as a batch and reviewed one by one', async ({ browser }: { browser: Browser }) => {
@@ -654,6 +665,8 @@ test('0.16.0: short welcome steps, then three offers prepared as a batch and rev
     await p.getByRole('button', { name: 'Next', exact: true }).first().click();
     await p.getByRole('button', { name: 'Show me the offers' }).click();
     await expect(p.getByRole('heading', { name: 'Job offers', level: 1 })).toBeVisible();
+    // 0.19.0: the first search after the welcome steps finds the test remote offer (Fernwerk GmbH); wait for it to end.
+    await expect.poll(() => p.evaluate(async () => ((await (await fetch('/api/vacancies/search')).json()) as { state: string }).state), { timeout: 120_000 }).toBe('done');
 
     // Three offers: two pasted texts with an employer email, one link that is taken down right after adding.
     const add = (body: Record<string, string>) => p.evaluate(async (b) => {
@@ -666,12 +679,11 @@ test('0.16.0: short welcome steps, then three offers prepared as a batch and rev
     await add({ url: `${app.testPages}/jobs/bald-weg` });
     await p.reload();
     const boxes = p.locator('input.vacancy__select');
-    await expect(boxes).toHaveCount(3);
-    for (const title of ['Frontend-Entwickler (m/w/d)', 'Webentwickler WordPress (m/w/d)']) {
-      await p.getByRole('checkbox', { name: `Select ${title}` }).check();
+    // The remote offer from the first search is not chosen.
+    await expect(boxes).toHaveCount(4);
+    for (const title of ['Frontend-Entwickler (m/w/d)', 'Webentwickler WordPress (m/w/d)', 'Webentwickler (m/w/d)']) {
+      await p.getByRole('checkbox', { name: `Select ${title}`, exact: true }).check();
     }
-    const rest = p.locator('input.vacancy__select:not(:checked)');
-    await rest.first().check();
     await p.getByRole('button', { name: 'Prepare applications (3)' }).click();
     await expect(p.getByText('Attach documents to every application?')).toBeVisible();
     await p.getByRole('button', { name: 'Not now' }).click();

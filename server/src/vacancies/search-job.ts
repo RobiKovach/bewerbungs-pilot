@@ -19,6 +19,11 @@ export const MAX_NEW_PER_SEARCH = 50;
 export const MAX_STALE_CHECKS = 100;
 /** Texts of Germany-wide remote offers read per search for the full-remote check (0.19.0); not part of maxNew. */
 export const MAX_REMOTE_DETAILS = 40;
+/**
+ * Remote queries across Germany per search (0.19.0), counted apart from MAX_QUERIES so many titles and kinds near the city
+ * cannot crowd them out; only for job offers ("work"), unless the wish is remote only (then they are the whole search).
+ */
+export const MAX_REMOTE_QUERIES = 15;
 const WORK_TIMES: readonly WorkTime[] = ['fulltime', 'parttime', 'minijob'];
 
 export function assertWishesComplete(w: WishesData): void {
@@ -32,21 +37,24 @@ const cleanTitles = (w: WishesData) => [...new Set(w.jobTitles.map((t) => t.trim
 export function planQueries(w: WishesData, publishedWithinDays: number): { queries: SearchQuery[]; truncated: boolean } {
   const titles = cleanTitles(w);
   const places: (string | null)[] = w.remote === 'remote' ? [] : [...new Set(w.locations.map((l) => l.trim()).filter(Boolean))];
-  // 0.19.0: remote offers from all of Germany, after the city queries (so a cut keeps the city).
+  // 0.19.0: remote offers from all of Germany, after the city queries, with their own cap.
   const remoteDe = w.remote !== 'onsite';
   const workTimes = WORK_TIMES.filter((t) => w.employmentTypes.includes(t));
   const kinds: OfferKind[] = [];
   if (workTimes.length > 0 || !w.employmentTypes.some((t) => t === 'apprenticeship' || t === 'internship')) kinds.push('work');
   if (w.employmentTypes.includes('apprenticeship')) kinds.push('apprenticeship');
   if (w.employmentTypes.includes('internship')) kinds.push('internship');
-  const all: SearchQuery[] = [];
-  const add = (jobTitle: string, location: string | null, kind: OfferKind, remote: boolean) => all.push({
+  const city: SearchQuery[] = [];
+  const remote: SearchQuery[] = [];
+  const add = (jobTitle: string, location: string | null, kind: OfferKind, isRemote: boolean) => (isRemote ? remote : city).push({
     jobTitle, location, radiusKm: location === null ? null : w.radiusKm, kind, workTimes: kind === 'work' ? workTimes : [],
-    publishedWithinDays, includeTemporaryAgencies: w.includeTemporaryAgencies, remoteDe: remote,
+    publishedWithinDays, includeTemporaryAgencies: w.includeTemporaryAgencies, remoteDe: isRemote,
   });
   for (const jobTitle of titles) for (const location of places) for (const kind of kinds) add(jobTitle, location, kind, false);
-  if (remoteDe) for (const jobTitle of titles) for (const kind of kinds) add(jobTitle, null, kind, true);
-  return { queries: all.slice(0, MAX_QUERIES), truncated: all.length > MAX_QUERIES };
+  const remoteKinds = places.length > 0 && kinds.includes('work') ? ['work' as const] : kinds;
+  if (remoteDe) for (const jobTitle of titles) for (const kind of remoteKinds) add(jobTitle, null, kind, true);
+  const remoteCap = places.length > 0 ? MAX_REMOTE_QUERIES : MAX_QUERIES;
+  return { queries: [...city.slice(0, MAX_QUERIES), ...remote.slice(0, remoteCap)], truncated: city.length > MAX_QUERIES || remote.length > remoteCap };
 }
 
 /**
