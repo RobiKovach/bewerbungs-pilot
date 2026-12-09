@@ -236,11 +236,13 @@ export class SearchJob {
         this.d.logger.warn('search_query_failed', { code: err instanceof AppError ? err.code : 'UNKNOWN' });
       }
     }
-    const feeds = await this.d.companies?.readAll(signal, (o) => fitsWishes(o, wishes)) ?? { offers: [], readKeys: [], failed: 0 };
+    // Offers already in the list are not read again (SmartRecruiters reads a text per offer).
+    const known = new Set(this.d.store.list().map((v) => v.sourceId).filter(Boolean));
+    const feeds = await this.d.companies?.readAll(signal, (o) => fitsWishes(o, wishes) && !known.has(o.sourceId)) ?? { offers: [], readKeys: [], failed: 0, listed: [] };
     if (feeds.failed > 0) warnings.add('someCompaniesFailed');
     // Arbeitsagentur is down, but at least one company could be read: the search goes on with that.
     if (queries.length > 0 && failures === queries.length && feeds.readKeys.length === 0) throw lastError;
-    const onBoard = new Set(feeds.offers.map((o) => o.sourceId));
+    const onBoard = new Set(feeds.listed);
     const companyOffers = new Map(feeds.offers.filter((o) => fitsWishes(o, wishes)).map((o) => [o.sourceId, o]));
     for (const [id, o] of companyOffers) { hits.set(id, o); titleOf.set(id, COMPANIES); }
 
@@ -252,7 +254,9 @@ export class SearchJob {
     const filteredOut: Partial<Record<FilterReason, number>> = {};
     for (const r of rejected) filteredOut[r.reason] = (filteredOut[r.reason] ?? 0) + 1;
     this.set({ phase: 'details' });
-    const remote = await this.checkRemote(passed, remoteOnly, filteredOut, warnings, signal);
+    // By turns across the titles (final review I3): the first title's remote offers cannot take the whole budget.
+    const remoteFirst = takeFairly(passed.filter((h) => remoteOnly.has(h.sourceId)), (h) => titleOf.get(h.sourceId) ?? '', [...new Set(queries.map((q) => q.jobTitle))], Infinity);
+    const remote = await this.checkRemote(remoteFirst, remoteOnly, filteredOut, warnings, signal);
     const kept = passed.filter((h) => !remoteOnly.has(h.sourceId) || remote.checked.has(h.sourceId));
     const titles = [...new Set(queries.map((q) => q.jobTitle))];
     const take = takeFairly(kept, (h) => titleOf.get(h.sourceId) ?? '', companyOffers.size > 0 ? [...titles, COMPANIES] : titles, maxNew);

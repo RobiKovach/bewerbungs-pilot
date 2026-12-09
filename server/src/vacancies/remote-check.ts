@@ -19,9 +19,16 @@ const TEXT_SIGNS: readonly RegExp[] = [
 /** "… - remote (m/w/d)": the word on its own in the title, not "Remote möglich" or "(Remote & Präsenz)". */
 const TITLE_REMOTE = /(?:^|[\s\-–|(,/])remote(?![\s/]*(?:&|(?:möglich|und|-?anteil|option|tage?)\b))(?=$|[\s)(,|/–-])/iu;
 
-export function isFullyRemote(title: string, text: string, remote: RemoteKind): boolean {
+/**
+ * Every run of blanks becomes one space, every run with a line break one "\n" (final review I2): then the `\s*` / `\s+`
+ * between words above match at most one character, so a hostile text of long blank runs costs linear time.
+ */
+const squeeze = (s: string) => s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n');
+
+export function isFullyRemote(rawTitle: string, text: string, remote: RemoteKind): boolean {
   if (remote === 'yes') return true;
-  const all = `${title}\n${text}`;
+  const title = squeeze(rawTitle);
+  const all = `${title}\n${squeeze(text)}`;
   if (/\bkein(?:e)?\s+remote\b/iu.test(all)) return false;
   return TEXT_SIGNS.some((r) => r.test(all)) || TITLE_REMOTE.test(title);
 }

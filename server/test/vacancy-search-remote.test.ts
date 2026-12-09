@@ -118,6 +118,20 @@ describe('remote search (0.19.0)', () => {
     expect(s.filteredOut.notFullyRemote).toBe(1);
   });
 
+  it('the remote texts are read by turns across the job titles, so the first title cannot take them all (final review I3)', async () => {
+    const per = (t: string) => Array.from({ length: MAX_REMOTE_DETAILS }, (_, i) => hit({ sourceId: `${t}-${i}`, title: `${t} ${i}`, company: `Firma ${t}${i}` }));
+    const a = per('Webentwickler');
+    const b = per('Python');
+    const src = fakeSource({
+      search: (q: SearchQuery) => (!q.remoteDe ? [] : q.jobTitle === 'Webentwickler' ? a : b),
+      details: (id) => { const h = [...a, ...b].find((x) => x.sourceId === id); return h ? details(h, FULL) : null; },
+    });
+    const { job } = setup({ source: src, profile: profileWithWishes({ ...WISHES, jobTitles: ['Webentwickler', 'Python'] }) });
+    await run(job);
+    const read = src.detailCalls.map((c) => String(c).split('-')[0]);
+    expect(read.slice(0, MAX_REMOTE_DETAILS).filter((t) => t === 'Python').length).toBe(MAX_REMOTE_DETAILS / 2);
+  });
+
   it(`reads at most ${MAX_REMOTE_DETAILS} remote texts per search; the rest wait, not rejected`, async () => {
     const many = Array.from({ length: MAX_REMOTE_DETAILS + 5 }, (_, i) => hit({ sourceId: `R-${i}`, title: `Webentwickler ${i}`, company: `Firma R${i}` }));
     const texts = Object.fromEntries(many.map((h) => [h.sourceId, HYBRID]));

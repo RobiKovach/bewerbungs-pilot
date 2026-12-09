@@ -235,6 +235,26 @@ describe('search with companies', () => {
   });
 });
 
+describe('SmartRecruiters: a listed offer whose text was not read is still on the board (final review I1)', () => {
+  it('a favourite not among the read texts stays online; a listed offer without text is no new card; known offers are not read again', async () => {
+    const wantedSeen: string[] = [];
+    const { ctx, search } = await setup(async () => []);
+    // The list has both offers; the text of 'sr:1' is not read this time (budget, failed request or already known).
+    const read = vi.fn(async (_b: unknown, _n: string, _s: AbortSignal, _f: unknown, wanted?: (o: SourceDetails) => boolean) => {
+      const listed = [offer('smartrecruiters:acme:1', { text: '' }), offer('smartrecruiters:acme:2', { text: '' })];
+      for (const o of listed) if (wanted?.(o)) wantedSeen.push(o.sourceId);
+      return listed;
+    });
+    (ctx.companies as unknown as { d: { read: typeof read } }).d.read = read;
+    ctx.vacancyStore.add(vacancy({ id: 'fav', source: 'company', sourceId: 'smartrecruiters:acme:1', status: 'favorite' }), 'x');
+    await ctx.companies.add('https://careers.smartrecruiters.com/acme', 'Acme', new AbortController().signal);
+    await search();
+    expect(ctx.vacancyStore.get('fav')?.offline).toBeUndefined();
+    expect(ctx.vacancyStore.list().some((v) => v.sourceId === 'smartrecruiters:acme:2')).toBe(false);
+    expect(wantedSeen).toEqual(['smartrecruiters:acme:2']);
+  });
+});
+
 describe('fitsWishes', () => {
   const w = (over: object = {}) => ({ jobTitles: ['Webentwickler', 'Projektmanager'], locations: ['München'], remote: 'any' as never, ...over });
   const fits = (title: string, locations: string[] = ['München'], over: object = {}, remote: 'yes' | 'unknown' = 'unknown') => fitsWishes({ title, locations, remote }, w(over));

@@ -33,3 +33,19 @@ describe('isFullyRemote (0.19.0)', () => {
     expect(isFullyRemote('Webentwickler (m/w/d)', '', 'yes')).toBe(true);
   });
 });
+
+describe('isFullyRemote on hostile long texts (final review I2)', () => {
+  it.each([
+    ['home + spaces', `home${' '.repeat(100_000)}x`],
+    ['100% home + spaces', `100% home${' '.repeat(100_000)}`],
+    ['vollständig im home + spaces', `vollständig im home${' '.repeat(100_000)}`],
+    ['remote + spaces', `remote${' '.repeat(100_000)}x`],
+  ])('%s: under 200 ms, and still no', (_name, text) => {
+    const t = performance.now();
+    expect(isFullyRemote('Entwickler', text, 'unknown')).toBe(false);
+    expect(performance.now() - t).toBeLessThan(200);
+  });
+  it('signs split by many blanks or line breaks still count', () => {
+    expect(isFullyRemote('Entwickler', 'Sie arbeiten zu 100 %\n\n   remote.', 'unknown')).toBe(true);
+  });
+});

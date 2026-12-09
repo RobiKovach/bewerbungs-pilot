@@ -20,6 +20,8 @@ export interface CompanyOffers {
   /** The boards that could be read: only there a missing offer means it was removed. */
   readKeys: string[];
   failed: number;
+  /** Every offer listed on the boards read, also those without text (SmartRecruiters, 0.19.0): what is still online. */
+  listed: string[];
 }
 
 /** The companies the person follows (`vacancies/companies.json`) and their current offers. */
@@ -116,7 +118,7 @@ export class Companies {
   /** The offers of every followed company; a company that cannot be read is only counted. */
   /** `wanted`: the offers the search would take (SmartRecruiters reads texts only for those, 0.19.0). */
   async readAll(signal: AbortSignal, wanted?: (o: SourceDetails) => boolean): Promise<CompanyOffers> {
-    const out: CompanyOffers = { offers: [], readKeys: [], failed: 0 };
+    const out: CompanyOffers = { offers: [], readKeys: [], failed: 0, listed: [] };
     for (const c of [...this.items]) {
       if (!COMPANY_SERVICES.includes(c.service)) continue;
       const known = this.cache.get(c.id);
@@ -135,7 +137,9 @@ export class Companies {
           continue;
         }
       }
-      out.offers.push(...offers);
+      // A SmartRecruiters offer whose text was not read is no card, but it is still on the board (final review I1).
+      out.offers.push(...(c.service === 'smartrecruiters' ? offers.filter((o) => o.text) : offers));
+      out.listed.push(...offers.map((o) => o.sourceId));
       out.readKeys.push(boardKey(c));
     }
     return out;

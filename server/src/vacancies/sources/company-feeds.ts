@@ -255,8 +255,9 @@ export interface FeedOptions extends Pick<SafeGetBase, 'check' | 'lookup' | 'isP
 
 /**
  * All offers of a board. Throws SOURCE_UNAVAILABLE (reason companyRead) or LLM_CANCELLED. `wanted`: SmartRecruiters
- * only — its list has no text, so the text is read for at most SR_MAX_DETAILS wanted offers (newest first); an offer
- * without text is left out. No `wanted` (following a company) = only the list is read.
+ * only — its list has no text, so the text is read for at most SR_MAX_DETAILS wanted offers (newest first). Every listed
+ * offer is returned (the list tells what is still on the board); one whose text was not read has `text: ''`. No `wanted`
+ * (following a company) = only the list is read.
  */
 export async function readFeed(b: CompanyBoard, name: string, signal: AbortSignal, opts: FeedOptions = {}, wanted?: (o: SourceDetails) => boolean): Promise<SourceDetails[]> {
   const { testBase, ...net } = opts;
@@ -275,7 +276,7 @@ export async function readFeed(b: CompanyBoard, name: string, signal: AbortSigna
   if (!offers) throw new AppError('SOURCE_UNAVAILABLE', `${b.service}: unexpected answer`, 'companyRead');
   if (b.service !== 'smartrecruiters') return offers;
   const due = wanted ? offers.filter(wanted).sort((x, y) => y.publishedAt.localeCompare(x.publishedAt)).slice(0, SR_MAX_DETAILS) : [];
-  const out: SourceDetails[] = [];
+  const texts = new Map<string, SourceDetails>();
   for (const o of due) {
     const id = o.sourceId.slice(boardKey(b).length);
     const detail = testBase ? `${url}/${encodeURIComponent(id)}` : `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(b.account)}/postings/${encodeURIComponent(id)}`;
@@ -286,7 +287,7 @@ export async function readFeed(b: CompanyBoard, name: string, signal: AbortSigna
       if (signal.aborted || (err instanceof AppError && err.code === 'LLM_CANCELLED')) throw err;
       // One offer that cannot be read costs only itself.
     }
-    if (t) out.push({ ...o, text: t.text.slice(0, L.text), url: t.url || o.url });
+    if (t) texts.set(o.sourceId, { ...o, text: t.text.slice(0, L.text), url: t.url || o.url });
   }
-  return out;
+  return offers.map((o) => texts.get(o.sourceId) ?? { ...o, text: '' });
 }

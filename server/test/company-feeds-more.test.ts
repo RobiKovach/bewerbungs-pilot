@@ -48,7 +48,7 @@ describe('SmartRecruiters over the network', () => {
   const never = new AbortController().signal;
   const posting = (id: string, name: string) => ({ id, name, releasedDate: '2026-12-01T10:00:00.000Z', location: { city: 'Dresden', remote: false, hybrid: true }, typeOfEmployment: { label: 'Full-time' } });
 
-  it('the list has no text: only wanted offers get their text read, at most SR_MAX_DETAILS; an offer without text is left out', async () => {
+  it('the list has no text: only wanted offers get their text read, at most SR_MAX_DETAILS; every listed offer comes back, one without a read text has text ""', async () => {
     const asked: string[] = [];
     const list = [posting('1', 'Webentwickler (m/w/d)'), posting('2', 'Buchhalter (m/w/d)'), posting('3', 'Webentwickler Senior')];
     for (let i = 0; i < SR_MAX_DETAILS + 3; i++) list.push(posting(`9${i}`, `Webentwickler ${i}`));
@@ -67,7 +67,10 @@ describe('SmartRecruiters over the network', () => {
       const offers = await readFeed(SR, 'Acme GmbH', never, { ...local, testBase: s.base }, (o) => /webentwickler/i.test(o.title));
       expect(asked.filter((u) => u.endsWith('/2'))).toEqual([]);
       expect(asked.length - 1).toBe(SR_MAX_DETAILS);
-      expect(offers.map((o) => o.sourceId)).not.toContain('smartrecruiters:acmegmbh:3');
+      expect(offers).toHaveLength(list.length);
+      expect(offers.find((o) => o.sourceId === 'smartrecruiters:acmegmbh:3')?.text).toBe('');
+      expect(offers.find((o) => o.sourceId === 'smartrecruiters:acmegmbh:2')?.text).toBe('');
+      expect(offers.filter((o) => o.text)).toHaveLength(SR_MAX_DETAILS - 1);
       expect(offers[0]).toEqual({
         sourceId: 'smartrecruiters:acmegmbh:1', title: 'Webentwickler (m/w/d)', company: 'Acme GmbH', locations: ['Dresden'], remote: 'partial',
         employment: ['fulltime'], salaryText: '', publishedAt: '2026-12-01', url: 'https://jobs.smartrecruiters.com/AcmeGmbH/1-x', partnerUrl: '',
@@ -75,7 +78,7 @@ describe('SmartRecruiters over the network', () => {
       });
       // Without a wish (following a company): only the list is read.
       asked.length = 0;
-      expect(await readFeed(SR, 'Acme GmbH', never, { ...local, testBase: s.base })).toEqual([]);
+      expect((await readFeed(SR, 'Acme GmbH', never, { ...local, testBase: s.base })).every((o) => o.text === '')).toBe(true);
       expect(asked).toEqual(['/feeds/smartrecruiters/AcmeGmbH']);
     } finally { s.close(); }
   });
