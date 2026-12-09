@@ -2,27 +2,26 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
-import type { CompanyView } from '../types';
+import type { CompanySuggestion } from '../types';
+import { setCompanies, useCompanies } from './companiesStore';
 
 const MAX = 20;
 
 /**
  * "Companies I follow" (0.14.0): careers pages on Greenhouse, Lever, Ashby or Personio. The search reads each of them
  * once (at most every 6 hours); adding reads the page once to be sure it exists. Removing keeps the cards already found.
+ * 0.19.0: also SmartRecruiters and Workable, and suggestions from the research of the cards (Follow / No).
  */
 export function CompaniesBlock({ disabled }: { disabled: boolean }) {
   const { t, i18n } = useTranslation();
-  const [list, setList] = useState<CompanyView[] | null>(null);
+  const { view, error: loadError } = useCompanies();
+  const list = view?.companies ?? null;
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<'add' | string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const ctrl = useRef<AbortController | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api.listCompanies().then((r) => { if (alive) setList(r.companies); }, (err: unknown) => { if (alive) setError(err); });
-    return () => { alive = false; ctrl.current?.abort(); };
-  }, []);
+  useEffect(() => () => { ctrl.current?.abort(); }, []);
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
@@ -31,7 +30,7 @@ export function CompaniesBlock({ disabled }: { disabled: boolean }) {
     setBusy('add');
     setError(null);
     try {
-      setList((await api.addCompany(url.trim(), name.trim(), c.signal)).companies);
+      setCompanies(await api.addCompany(url.trim(), name.trim(), c.signal));
       setUrl('');
       setName('');
     } catch (err) {
@@ -44,7 +43,7 @@ export function CompaniesBlock({ disabled }: { disabled: boolean }) {
     setBusy(id);
     setError(null);
     try {
-      setList((await api.removeCompany(id)).companies);
+      setCompanies(await api.removeCompany(id));
     } catch (err) {
       setError(err);
     } finally {
@@ -53,6 +52,12 @@ export function CompaniesBlock({ disabled }: { disabled: boolean }) {
   };
   const date = (iso: string) => new Date(iso).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
   const full = (list?.length ?? 0) >= MAX;
+  const act = async (key: string, call: () => Promise<Parameters<typeof setCompanies>[0]>) => {
+    setBusy(key);
+    setError(null);
+    try { setCompanies(await call()); } catch (err) { setError(err); } finally { setBusy(null); }
+  };
+  const suggestions: CompanySuggestion[] = view?.suggestions ?? [];
 
   return (
     <details className="card companies">
@@ -79,6 +84,29 @@ export function CompaniesBlock({ disabled }: { disabled: boolean }) {
           ))}
         </ul>
       ) : list ? <p className="muted">{t('vacancies.companies.empty')}</p> : null}
+      {suggestions.length > 0 ? (
+        <>
+          <h4>{t('vacancies.companies.suggestions')}</h4>
+          <ul className="companies__list">
+            {suggestions.map((s) => (
+              <li key={s.key}>
+                <div>
+                  <strong>{s.name}</strong> <span className="badge">{t(`vacancies.companies.service.${s.service}`)}</span>{' '}
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">{t('vacancies.companies.open')}</a>
+                </div>
+                {full ? null : (
+                  <div className="btn-row">
+                    <button type="button" className="btn small" disabled={disabled || busy !== null} onClick={() => void act(s.key, () => api.addCompany(s.url, s.name))}
+                      aria-label={t('vacancies.companies.followOne', { name: s.name })}>{t('vacancies.companies.follow')}</button>
+                    <button type="button" className="btn small ghost" disabled={disabled || busy !== null} onClick={() => void act(s.key, () => api.declineCompanySuggestion(s.key))}
+                      aria-label={t('vacancies.companies.declineOne', { name: s.name })}>{t('vacancies.companies.decline')}</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {full ? <p className="muted" role="status">{t('vacancies.companies.full', { max: MAX })}</p> : (
         <form className="companies__add" onSubmit={(e) => void add(e)}>
           <label className="field">
@@ -102,7 +130,7 @@ export function CompaniesBlock({ disabled }: { disabled: boolean }) {
           </div>
         </form>
       )}
-      {error ? <ErrorBanner error={error} /> : null}
+      {error || loadError ? <ErrorBanner error={error ?? loadError} /> : null}
     </details>
   );
 }

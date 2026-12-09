@@ -22,6 +22,11 @@ describe('SearchProgress (panel only)', () => {
     expect(recheck).toHaveBeenCalledTimes(1);
   });
 
+  it('0.19.0: remote offers that are not fully remote are counted', () => {
+    panel(searchState({ state: 'running', phase: 'details', found: 10, filteredOut: { notFullyRemote: 4 }, afterFilter: 6, toScore: 6, scored: 0 }));
+    expect(screen.getByText(/4 not fully remote/)).toBeInTheDocument();
+  });
+
   it('running: phase, counters with reasons, progress, stop', () => {
     panel(searchState({ state: 'running', phase: 'scoring', found: 64, filteredOut: { seen: 20, internship: 9, student: 5 }, afterFilter: 30, toScore: 30, scored: 12 }));
     expect(screen.getByText('Claude is scoring the offers…')).toBeInTheDocument();

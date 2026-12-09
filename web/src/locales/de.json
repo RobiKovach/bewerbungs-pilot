@@ -610,7 +610,7 @@
       "titlesFull": "Sie können bis zu {{max}} Berufe hinzufügen."
     },
     "similar": { "ask": "Ähnliche Bezeichnungen vorschlagen", "running": "{{ai}} sucht ähnliche Bezeichnungen…", "none": "Keine weiteren passenden Bezeichnungen gefunden.", "title": "Welche davon sollen auch gesucht werden?", "add": "Ausgewählte hinzufügen ({{count}})" },
-    "companies": {"title":"Firmen, denen ich folge","intro":"Fügen Sie die Karriereseite einer Firma hinzu, die Greenhouse, Lever, Ashby oder Personio nutzt. Jede Suche liest auch deren Angebote (höchstens alle 6 Stunden) und behält die, die zu Ihren Berufsbezeichnungen und Orten passen. An diesen Dienst geht nur der Kontoname der Firma aus dem Link.","link":"Link zur Karriereseite","name":"Name der Firma (für das Anschreiben)","supported":"Zum Beispiel jobs.lever.co/<firma>, boards.greenhouse.io/<firma>, jobs.ashbyhq.com/<firma> oder <firma>.jobs.personio.de.","add":"Firma folgen","adding":"Karriereseite wird gelesen…","empty":"Sie folgen noch keiner Firma.","full":"Sie folgen {{max}} Firmen, mehr geht nicht. Entfernen Sie eine, um eine andere hinzuzufügen.","open":"Karriereseite","lastRead":"Zuletzt gelesen {{date}}","notRead":"Noch nicht gelesen","failed":"Das letzte Lesen ist fehlgeschlagen; bei der nächsten Suche wird es erneut versucht.","offers":"Angebote: {{count}}","remove":"Nicht mehr folgen","removeOne":"{{name}} nicht mehr folgen","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio"}},
+    "companies": {"title":"Firmen, denen ich folge","intro":"Fügen Sie die Karriereseite einer Firma hinzu, die Greenhouse, Lever, Ashby, Personio, SmartRecruiters oder Workable nutzt. Jede Suche liest auch deren Angebote (höchstens alle 6 Stunden) und behält die, die zu Ihren Berufsbezeichnungen und Orten passen. An diesen Dienst geht nur der Kontoname der Firma aus dem Link. Findet die Recherche einer Karte so eine Seite, wird sie hier vorgeschlagen.","link":"Link zur Karriereseite","name":"Name der Firma (für das Anschreiben)","supported":"Zum Beispiel jobs.lever.co/<firma>, boards.greenhouse.io/<firma>, jobs.ashbyhq.com/<firma>, <firma>.jobs.personio.de, careers.smartrecruiters.com/<firma> oder apply.workable.com/<firma>.","add":"Firma folgen","adding":"Karriereseite wird gelesen…","empty":"Sie folgen noch keiner Firma.","full":"Sie folgen {{max}} Firmen, mehr geht nicht. Entfernen Sie eine, um eine andere hinzuzufügen.","open":"Karriereseite","lastRead":"Zuletzt gelesen {{date}}","notRead":"Noch nicht gelesen","failed":"Das letzte Lesen ist fehlgeschlagen; bei der nächsten Suche wird es erneut versucht.","offers":"Angebote: {{count}}","remove":"Nicht mehr folgen","removeOne":"{{name}} nicht mehr folgen","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio","smartrecruiters":"SmartRecruiters","workable":"Workable"},"suggest":"Diese Firma veröffentlicht ihre Stellen auf {{service}}. Folgen?","follow":"Folgen","decline":"Nein","followOne":"{{name}} folgen","declineOne":"{{name}} nicht mehr vorschlagen","suggestions":"Vorschläge"},
     "progress": {
       "phase": {
         "querying": "Suche auf der Jobbörse…",
@@ -623,6 +623,7 @@
       "reasons": {
         "seen": "{{count}} bereits gesehen",
         "notRemote": "{{count}} nicht ortsunabhängig",
+        "notFullyRemote": "{{count}} nicht vollständig remote",
         "student": "{{count}} Werkstudentenstellen",
         "internship": "{{count}} Praktika",
         "apprenticeship": "{{count}} Ausbildungsstellen"
@@ -643,6 +644,7 @@
       }
     },
     "remote": { "yes": "Remote", "partial": "Teilweise Remote", "no": "Vor Ort" },
+    "remoteDe": "Remote · Deutschland",
     "weak": "Schwache Übereinstimmung ({{count}})",
     "tabs": {
       "new": "Neu", "favorite": "Favoriten", "submitted": "Beworben", "stale": "Von der Jobbörse entfernt", "hidden": "Ausgeblendet",

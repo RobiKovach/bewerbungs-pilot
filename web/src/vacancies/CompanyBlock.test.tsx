@@ -211,4 +211,51 @@ describe('CompanyBlock', () => {
     expect(screen.queryByText('The company research did not finish.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Research again' })).toBeInTheDocument();
   });
+
+  describe('0.19.0: suggestion to follow the company', () => {
+    const board = { service: 'personio' as const, account: 'muster', host: 'muster.jobs.personio.de' };
+    const sug = { key: 'personio:muster:', ...board, name: 'Muster GmbH', url: 'https://muster.jobs.personio.de/', vacancyIds: ['v1'] };
+    const view = (over = {}) => ({ companies: [], suggestions: [sug], limitReached: false, ...over });
+    const card = () => vac({ id: 'v1', company: 'Muster GmbH', research: research({ board }) });
+
+    it('"Follow" sends the suggested link and name; the line goes away', async () => {
+      const { f } = setup(card(), {
+        'GET /api/companies': () => ({ body: view() }),
+        'POST /api/companies': () => ({ body: view({ suggestions: [] }) }),
+      });
+      expect(await screen.findByText('This company posts its job offers on Personio. Follow it?')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Follow' }));
+      await waitFor(() => expect(screen.queryByText(/Follow it?/)).toBeNull());
+      const call = f.mock.calls.find(([u, i]) => u === '/api/companies' && i?.method === 'POST');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ url: 'https://muster.jobs.personio.de/', name: 'Muster GmbH' });
+    });
+
+    it('a failed follow says why and keeps the line; "No" declines and the line goes away', async () => {
+      const { f } = setup(card(), {
+        'GET /api/companies': () => ({ body: view() }),
+        'POST /api/companies': () => ({ status: 400, body: { error: { code: 'SOURCE_UNAVAILABLE', reason: 'companyRead', detailsForLog: '' } } }),
+        'POST /api/companies/suggestions/decline': () => ({ body: view({ suggestions: [] }) }),
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText(/Follow it?/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'No' }));
+      await waitFor(() => expect(screen.queryByText(/Follow it?/)).toBeNull());
+      const call = f.mock.calls.find(([u]) => u === '/api/companies/suggestions/decline');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ key: 'personio:muster:' });
+    });
+
+    it('20 companies followed: no buttons, says so', async () => {
+      setup(card(), { 'GET /api/companies': () => ({ body: view({ limitReached: true }) }) });
+      expect(await screen.findByText(/You follow 20 companies/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
+    });
+
+    it('a card that is not suggested asks nothing', async () => {
+      const f = mockFetch({ 'GET /api/companies': () => ({ body: view({ suggestions: [{ ...sug, vacancyIds: ['other'] }] }) }) });
+      render(<Harness initial={card()} />);
+      await waitFor(() => expect(f).toHaveBeenCalled());
+      expect(screen.queryByText(/Follow it?/)).toBeNull();
+    });
+  });
 });

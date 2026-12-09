@@ -219,6 +219,7 @@ export const api = {
   listCompanies: () => request<CompaniesView>('GET', '/api/companies'),
   addCompany: (url: string, name: string, signal?: AbortSignal) => request<CompaniesView>('POST', '/api/companies', { url, name }, signal),
   removeCompany: (id: string) => request<CompaniesView>('DELETE', `/api/companies/${encodeURIComponent(id)}`),
+  declineCompanySuggestion: (key: string) => request<CompaniesView>('POST', '/api/companies/suggestions/decline', { key }),
   similarTitles: (signal?: AbortSignal) => request<SimilarTitlesView>('POST', '/api/vacancies/similar-titles', {}, signal),
   searchSeen: (startedAt: string | null) => request<SearchState>('POST', '/api/vacancies/search/seen', { startedAt }),
   startSearch: () => request<SearchState>('POST', '/api/vacancies/search', {}),

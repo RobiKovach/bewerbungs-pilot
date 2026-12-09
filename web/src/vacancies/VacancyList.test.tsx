@@ -153,4 +153,9 @@ describe('VacancyList', () => {
     expect(within(card('Firma B')).getByText('removed from the careers page')).toBeInTheDocument();
     expect(within(card('Firma B')).queryByText('removed by the job board')).toBeNull();
   });
+
+  it('0.19.0: an offer found by the remote search across Germany says so', async () => {
+    setup([vac({ title: 'Fern', remote: 'unknown', remoteDe: true, locations: ['Hamburg'] })]);
+    expect(within(await findCard('Fern')).getByText(/Hamburg · Remote · Germany/)).toBeInTheDocument();
+  });
 });

@@ -10,7 +10,7 @@ import type { SearchStatus } from './useSearchStatus';
 // filtered out) but are never handed to t() with an unknown key.
 /** From so many search days without anything new a title is named (0.14.0). */
 const QUIET_FROM = 3;
-const KNOWN_REASONS = new Set<string>(['seen', 'notRemote', 'student', 'internship', 'apprenticeship']);
+const KNOWN_REASONS = new Set<string>(['seen', 'notRemote', 'notFullyRemote', 'student', 'internship', 'apprenticeship']);
 
 export function SearchProgress({ status }: { status: SearchStatus }) {
   const { t } = useTranslation();

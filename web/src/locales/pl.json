@@ -610,7 +610,7 @@
       "titlesFull": "Możesz dodać do {{max}} stanowisk."
     },
     "similar": { "ask": "Zaproponuj podobne nazwy", "running": "{{ai}} szuka podobnych nazw…", "none": "Nie znaleziono innych pasujących nazw.", "title": "Których z nich też szukać?", "add": "Dodaj wybrane ({{count}})" },
-    "companies": {"title":"Firmy, które obserwuję","intro":"Dodaj stronę kariery firmy, która korzysta z Greenhouse, Lever, Ashby lub Personio. Każde wyszukiwanie czyta też jej oferty (najwyżej co 6 godzin) i zostawia te, które pasują do Twoich stanowisk i miast. Do tej usługi trafia tylko nazwa konta firmy z linku.","link":"Link do strony kariery","name":"Nazwa firmy (do listu)","supported":"Na przykład jobs.lever.co/<firma>, boards.greenhouse.io/<firma>, jobs.ashbyhq.com/<firma> lub <firma>.jobs.personio.de.","add":"Obserwuj firmę","adding":"Czytam stronę kariery…","empty":"Nie obserwujesz jeszcze żadnej firmy.","full":"Obserwujesz {{max}} firm — to maksimum. Usuń jedną, aby dodać inną.","open":"Strona kariery","lastRead":"Ostatnio czytano {{date}}","notRead":"Jeszcze nie czytano","failed":"Ostatnie czytanie się nie udało; program spróbuje ponownie przy następnym wyszukiwaniu.","offers":"Ofert: {{count}}","remove":"Nie obserwuj","removeOne":"Nie obserwuj {{name}}","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio"}},
+    "companies": {"title":"Firmy, które obserwuję","intro":"Dodaj stronę kariery firmy, która korzysta z Greenhouse, Lever, Ashby, Personio, SmartRecruiters lub Workable. Każde wyszukiwanie czyta też jej oferty (najwyżej co 6 godzin) i zostawia te, które pasują do Twoich stanowisk i miast. Do tej usługi trafia tylko nazwa konta firmy z linku. Gdy badanie karty znajdzie taką stronę, pojawi się tu jako propozycja.","link":"Link do strony kariery","name":"Nazwa firmy (do listu)","supported":"Na przykład jobs.lever.co/<firma>, boards.greenhouse.io/<firma>, jobs.ashbyhq.com/<firma>, <firma>.jobs.personio.de, careers.smartrecruiters.com/<firma> lub apply.workable.com/<firma>.","add":"Obserwuj firmę","adding":"Czytam stronę kariery…","empty":"Nie obserwujesz jeszcze żadnej firmy.","full":"Obserwujesz {{max}} firm — to maksimum. Usuń jedną, aby dodać inną.","open":"Strona kariery","lastRead":"Ostatnio czytano {{date}}","notRead":"Jeszcze nie czytano","failed":"Ostatnie czytanie się nie udało; program spróbuje ponownie przy następnym wyszukiwaniu.","offers":"Ofert: {{count}}","remove":"Nie obserwuj","removeOne":"Nie obserwuj {{name}}","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio","smartrecruiters":"SmartRecruiters","workable":"Workable"},"suggest":"Ta firma publikuje oferty na {{service}}. Obserwować ją?","follow":"Obserwuj","decline":"Nie","followOne":"Obserwuj {{name}}","declineOne":"Nie proponuj więcej {{name}}","suggestions":"Propozycje"},
     "progress": {
       "phase": {
         "querying": "Szukanie w bazie ofert…",
@@ -623,6 +623,7 @@
       "reasons": {
         "seen": "{{count}} już widzianych",
         "notRemote": "{{count}} niezdalnych",
+        "notFullyRemote": "{{count}} nie w pełni zdalnych",
         "student": "{{count}} dla studentów",
         "internship": "{{count}} staży",
         "apprenticeship": "{{count}} ofert nauki zawodu"
@@ -643,6 +644,7 @@
       }
     },
     "remote": { "yes": "Zdalnie", "partial": "Częściowo zdalnie", "no": "Stacjonarnie" },
+    "remoteDe": "Zdalnie · Niemcy",
     "weak": "Słabe dopasowanie ({{count}})",
     "tabs": {
       "new": "Nowe", "favorite": "Ulubione", "submitted": "Wysłane", "stale": "Usunięte przez giełdę pracy", "hidden": "Ukryte",

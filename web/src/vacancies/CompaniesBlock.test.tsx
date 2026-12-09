@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockFetch } from '../test/fetchMock';
 import type { CompanyView } from '../types';
@@ -62,5 +62,22 @@ describe('CompaniesBlock', () => {
     expect(await screen.findByText(/The last read failed/)).toBeInTheDocument();
     expect(screen.getByText(/You follow 20 companies/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Follow company' })).toBeNull();
+  });
+
+  it('0.19.0: suggestions from the research of the cards, with Follow and No', async () => {
+    const sug = { key: 'workable:beta:', service: 'workable', account: 'beta', host: '', name: 'Beta AG', url: 'https://apply.workable.com/beta/', vacancyIds: ['v1', 'v2'] };
+    let view = { companies: [acme], suggestions: [sug], limitReached: false };
+    const sent: unknown[] = [];
+    mockFetch({
+      'GET /api/companies': () => ({ body: view }),
+      'POST /api/companies': (init) => { sent.push(JSON.parse(String(init?.body))); view = { ...view, companies: [acme, { ...acme, id: 'c2', name: 'Beta AG', service: 'workable' }], suggestions: [] }; return { body: view }; },
+    });
+    render(<CompaniesBlock disabled={false} />);
+    expect(await screen.findByText('Suggestions')).toBeInTheDocument();
+    expect(screen.getByText('Beta AG')).toBeInTheDocument();
+    expect(screen.getByText('Workable')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Follow Beta AG' }));
+    await waitFor(() => expect(screen.queryByText('Suggestions')).toBeNull());
+    expect(sent).toEqual([{ url: 'https://apply.workable.com/beta/', name: 'Beta AG' }]);
   });
 });

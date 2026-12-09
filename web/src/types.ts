@@ -9,7 +9,7 @@ export type {
   CompanyResearch, ContactField, ContactFindView, ContactProposal, ContactSource, ResearchNews, ResearchPoint,
   InterviewPrep, InterviewPrepView, LanguageFix, PrepAnswer, PrepFeedback, PrepKind, PrepQuestion, PrepSummary,
   TextPlace, UnsavedPackageText, UpdateFailure, UpdateProgress, UpdatesView, VacancyScore, VacancyStatus, VacancyTextView, VacancyView, WishesData,
-  DataProblem, DataState, SimilarTitle, SimilarTitlesView, TitleRun, CompaniesView, CompanyView, CompanyService,
+  DataProblem, DataState, SimilarTitle, SimilarTitlesView, TitleRun, CompaniesView, CompanyView, CompanyService, CompanySuggestion, CompanyBoardRef,
   KnownFormId, NachweisAudience, NachweisBlank, NachweisCandidate, NachweisSetup, NachweisView,
 } from '@bp/shared';
 

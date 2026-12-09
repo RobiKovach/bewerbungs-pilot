@@ -610,7 +610,7 @@
       "titlesFull": "Puteți adăuga până la {{max}} posturi."
     },
     "similar": { "ask": "Propune denumiri similare", "running": "{{ai}} caută denumiri similare…", "none": "Nu s-au găsit alte denumiri potrivite.", "title": "Pe care dintre acestea să le caute și programul?", "add": "Adaugă cele alese ({{count}})" },
-    "companies": {"title":"Firme pe care le urmăresc","intro":"Adăugați pagina de cariere a unei firme care folosește Greenhouse, Lever, Ashby sau Personio. Fiecare căutare citește și ofertele ei (cel mult o dată la 6 ore) și le păstrează pe cele potrivite pentru posturile și orașele dvs. Către acest serviciu ajunge doar numele de cont al firmei din link.","link":"Link către pagina de cariere","name":"Numele firmei (pentru scrisoare)","supported":"De exemplu jobs.lever.co/<firma>, boards.greenhouse.io/<firma>, jobs.ashbyhq.com/<firma> sau <firma>.jobs.personio.de.","add":"Urmărește firma","adding":"Citesc pagina de cariere…","empty":"Încă nu urmăriți nicio firmă.","full":"Urmăriți {{max}} firme, maximul posibil. Eliminați una pentru a adăuga alta.","open":"Pagina de cariere","lastRead":"Citit ultima dată {{date}}","notRead":"Încă necitit","failed":"Ultima citire a eșuat; programul încearcă din nou la următoarea căutare.","offers":"Oferte: {{count}}","remove":"Nu mai urmări","removeOne":"Nu mai urmări {{name}}","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio"}},
+    "companies": {"title":"Firme pe care le urmăresc","intro":"Adăugați pagina de cariere a unei firme care folosește Greenhouse, Lever, Ashby, Personio, SmartRecruiters sau Workable. Fiecare căutare citește și ofertele ei (cel mult o dată la 6 ore) și le păstrează pe cele potrivite pentru posturile și orașele dvs. Către acest serviciu ajunge doar numele de cont al firmei din link. Când cercetarea unei carduri găsește o astfel de pagină, ea apare aici ca propunere.","link":"Link către pagina de cariere","name":"Numele firmei (pentru scrisoare)","supported":"De exemplu jobs.lever.co/<firma>, boards.greenhouse.io/<firma>, jobs.ashbyhq.com/<firma>, <firma>.jobs.personio.de, careers.smartrecruiters.com/<firma> sau apply.workable.com/<firma>.","add":"Urmărește firma","adding":"Citesc pagina de cariere…","empty":"Încă nu urmăriți nicio firmă.","full":"Urmăriți {{max}} firme, maximul posibil. Eliminați una pentru a adăuga alta.","open":"Pagina de cariere","lastRead":"Citit ultima dată {{date}}","notRead":"Încă necitit","failed":"Ultima citire a eșuat; programul încearcă din nou la următoarea căutare.","offers":"Oferte: {{count}}","remove":"Nu mai urmări","removeOne":"Nu mai urmări {{name}}","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio","smartrecruiters":"SmartRecruiters","workable":"Workable"},"suggest":"Această firmă își publică ofertele pe {{service}}. O urmăriți?","follow":"Urmărește","decline":"Nu","followOne":"Urmărește {{name}}","declineOne":"Nu mai propune {{name}}","suggestions":"Propuneri"},
     "progress": {
       "phase": {
         "querying": "Căutare pe bursa locurilor de muncă…",
@@ -623,6 +623,7 @@
       "reasons": {
         "seen": "{{count}} deja văzute",
         "notRemote": "{{count}} nu la distanță",
+        "notFullyRemote": "{{count}} nu complet la distanță",
         "student": "{{count}} pentru studenți",
         "internship": "{{count}} stagii",
         "apprenticeship": "{{count}} ucenicii"
@@ -643,6 +644,7 @@
       }
     },
     "remote": { "yes": "La distanță", "partial": "Parțial la distanță", "no": "La sediu" },
+    "remoteDe": "La distanță · Germania",
     "weak": "Potrivire slabă ({{count}})",
     "tabs": {
       "new": "Noi", "favorite": "Favorite", "submitted": "Trimise", "stale": "Eliminate de bursa locurilor de muncă", "hidden": "Ascunse",

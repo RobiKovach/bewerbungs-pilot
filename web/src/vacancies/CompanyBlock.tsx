@@ -4,7 +4,8 @@ import { api } from '../api';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { OtherLanguageNote, otherLanguage } from '../components/OtherLanguage';
 import { WrittenBy } from '../components/WrittenBy';
-import type { CompanyResearch, ResearchPoint, Vacancy } from '../types';
+import type { CompaniesView, CompanyResearch, ResearchPoint, Vacancy } from '../types';
+import { setCompanies, useCompanies } from './companiesStore';
 
 /** While the research is queued or running, the card asks the server again this often. */
 export const RESEARCH_POLL_MS = 2000;
@@ -18,6 +19,35 @@ const hasContent = (r: CompanyResearch) => Boolean(r.website || r.about || r.new
 function SourceLink({ url }: { url: string }) {
   if (!isHttp(url)) return null;
   return <> <a className="company__source" href={url} target="_blank" rel="noopener noreferrer">{host(url)} ↗</a></>;
+}
+
+/** 0.19.0: the research saw the company's job board — "Follow it?" with Follow / No (or the 20-companies note). */
+function FollowHint({ vacancy: v }: { vacancy: Vacancy }) {
+  const { t } = useTranslation();
+  const { view } = useCompanies(Boolean(v.research?.board));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const s = view?.suggestions?.find((x) => x.vacancyIds.includes(v.id));
+  if (!s || !view) return null;
+  const act = async (call: () => Promise<CompaniesView>) => {
+    setBusy(true);
+    setError(null);
+    try { setCompanies(await call()); } catch (err) { setError(err); } finally { setBusy(false); }
+  };
+  return (
+    <div className="company__suggest">
+      <p>
+        {t('vacancies.companies.suggest', { service: t(`vacancies.companies.service.${s.service}`) })}{' '}
+        {view.limitReached ? <span className="muted">{t('vacancies.companies.full', { max: 20 })}</span> : (
+          <>
+            <button type="button" className="btn small" disabled={busy} onClick={() => void act(() => api.addCompany(s.url, s.name))}>{t('vacancies.companies.follow')}</button>{' '}
+            <button type="button" className="btn small ghost" disabled={busy} onClick={() => void act(() => api.declineCompanySuggestion(s.key))}>{t('vacancies.companies.decline')}</button>
+          </>
+        )}
+      </p>
+      {error ? <ErrorBanner error={error} /> : null}
+    </div>
+  );
 }
 
 function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -187,6 +217,7 @@ export function CompanyBlock({ vacancy: v, onChange, pollMs = RESEARCH_POLL_MS }
     // The company in the name: every card has this block, and screen readers list regions by name (axe landmark-unique, 0.18.0).
     <section className="company" aria-label={`${t('vacancies.company.title')}: ${v.company}`}>
       {body}
+      <FollowHint vacancy={v} />
       {error ? <ErrorBanner error={error} /> : null}
     </section>
   );

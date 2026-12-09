@@ -58,7 +58,8 @@ export function VacancyCard({ vacancy: v, highlighted = false, onHidden, extra, 
 
   const facts = [
     v.locations.join(', '),
-    v.remote === 'unknown' ? '' : t(`vacancies.remote.${v.remote}`),
+    // 0.19.0: found by the remote search across Germany, its text checked.
+    v.remoteDe ? t('vacancies.remoteDe') : v.remote === 'unknown' ? '' : t(`vacancies.remote.${v.remote}`),
     v.publishedAt ? t('vacancies.card.published', { date: date(v.publishedAt) }) : '',
   ].filter(Boolean).join(' · ');
 

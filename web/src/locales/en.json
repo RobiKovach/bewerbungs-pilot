@@ -610,7 +610,7 @@
       "titlesFull": "You can add up to {{max}} job titles."
     },
     "similar": { "ask": "Suggest similar titles", "running": "{{ai}} is looking for similar titles…", "none": "No further fitting titles were found.", "title": "Which of these should be searched too?", "add": "Add chosen ({{count}})" },
-    "companies": {"title":"Companies I follow","intro":"Add the careers page of a company that uses Greenhouse, Lever, Ashby or Personio. Every search also reads its offers (at most every 6 hours) and keeps those that fit your job titles and cities. Only the company's account name from the link goes to that service.","link":"Link to the careers page","name":"Company name (for the letter)","supported":"For example jobs.lever.co/<company>, boards.greenhouse.io/<company>, jobs.ashbyhq.com/<company> or <company>.jobs.personio.de.","add":"Follow company","adding":"Reading the careers page…","empty":"You do not follow any company yet.","full":"You follow {{max}} companies, the most possible. Remove one to add another.","open":"Careers page","lastRead":"Last read {{date}}","notRead":"Not read yet","failed":"The last read failed; it is tried again at the next search.","offers":"Offers: {{count}}","remove":"Stop following","removeOne":"Stop following {{name}}","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio"}},
+    "companies": {"title":"Companies I follow","intro":"Add the careers page of a company that uses Greenhouse, Lever, Ashby, Personio, SmartRecruiters or Workable. Every search also reads its offers (at most every 6 hours) and keeps those that fit your job titles and cities. Only the company's account name from the link goes to that service. When the research of a card finds such a page, it is suggested here.","link":"Link to the careers page","name":"Company name (for the letter)","supported":"For example jobs.lever.co/<company>, boards.greenhouse.io/<company>, jobs.ashbyhq.com/<company>, <company>.jobs.personio.de, careers.smartrecruiters.com/<company> or apply.workable.com/<company>.","add":"Follow company","adding":"Reading the careers page…","empty":"You do not follow any company yet.","full":"You follow {{max}} companies, the most possible. Remove one to add another.","open":"Careers page","lastRead":"Last read {{date}}","notRead":"Not read yet","failed":"The last read failed; it is tried again at the next search.","offers":"Offers: {{count}}","remove":"Stop following","removeOne":"Stop following {{name}}","service":{"greenhouse":"Greenhouse","lever":"Lever","ashby":"Ashby","personio":"Personio","smartrecruiters":"SmartRecruiters","workable":"Workable"},"suggest":"This company posts its job offers on {{service}}. Follow it?","follow":"Follow","decline":"No","followOne":"Follow {{name}}","declineOne":"Do not suggest {{name}} again","suggestions":"Suggestions"},
     "progress": {
       "phase": {
         "querying": "Searching the job board…",
@@ -623,6 +623,7 @@
       "reasons": {
         "seen": "{{count}} already seen",
         "notRemote": "{{count}} not remote",
+        "notFullyRemote": "{{count}} not fully remote",
         "student": "{{count}} student jobs",
         "internship": "{{count}} internships",
         "apprenticeship": "{{count}} apprenticeships"
@@ -643,6 +644,7 @@
       }
     },
     "remote": { "yes": "Remote", "partial": "Partly remote", "no": "On site" },
+    "remoteDe": "Remote · Germany",
     "weak": "Weak match ({{count}})",
     "tabs": {
       "new": "New", "favorite": "Favourites", "submitted": "Applied", "stale": "Removed by the job board", "hidden": "Hidden",
