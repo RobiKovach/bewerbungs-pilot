@@ -133,5 +133,6 @@ export function toResearch(out: ResearchOutput, c: Collected, meta: ResearchMeta
     facts: points(out.facts),
     sources: c.sources.filter((x) => fits(x.url)).slice(0, L.researchSources),
     error: null,
+    board: c.board ?? null,
   };
 }

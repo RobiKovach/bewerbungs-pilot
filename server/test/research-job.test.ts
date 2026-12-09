@@ -70,6 +70,16 @@ describe('ResearchJob', () => {
     expect(s.store.require('a').research).toMatchObject({ language: 'de', provider: 'claude' });
   });
 
+  it('the research keeps the company job board it saw (0.19.0)', async () => {
+    const s = setup();
+    s.add('p', { url: 'https://acme.jobs.personio.de/job/1' });
+    s.add('n');
+    s.job.enqueue('p'); s.job.enqueue('n');
+    await s.job.whenIdle();
+    expect(s.store.require('p').research).toMatchObject({ state: 'done', board: { service: 'personio', account: 'acme', host: 'acme.jobs.personio.de' } });
+    expect(s.store.require('n').research).toMatchObject({ state: 'done', board: null });
+  });
+
   it('hidden or deleted vacancy during research → nothing written', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => { release = r; });

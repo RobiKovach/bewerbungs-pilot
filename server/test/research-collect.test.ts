@@ -55,6 +55,32 @@ const ITSAX: Site = {
     'Impressum\nSymate GmbH\nAm Lagerplatz 8\n01099 Dresden\nE-Mail: info@symate.de', [['E-Mail', 'mailto:info@symate.de']]),
 };
 
+describe('research collect: the company job board (0.19.0)', () => {
+  const run = (site: Site, over: Partial<CollectInput> = {}) => {
+    const f = fakeReader(site);
+    return collect(input(over), 'full', { reader: f.reader, fetchNews: noNews, now: f.clock }, new AbortController().signal);
+  };
+  it('a link to a known board on a page read', async () => {
+    const site: Site = { ...ITSAX, 'https://www.symate.de': page('https://www.symate.de/', 'Symate GmbH – Software für die Kunststoffindustrie.',
+      [['Impressum', 'https://www.symate.de/impressum'], ['Karriere', 'https://symate.jobs.personio.de/job/77?language=de']]) };
+    expect((await run(site)).board).toEqual({ service: 'personio', account: 'symate', host: 'symate.jobs.personio.de' });
+  });
+  it('the page a link led to (redirect) counts too', async () => {
+    const site: Site = { 'https://www.itsax.de/stellen/123': page('https://job-boards.greenhouse.io/symate/jobs/1', 'Webentwickler (m/w/d) bei Symate GmbH.') };
+    expect((await run(site)).board).toEqual({ service: 'greenhouse', account: 'symate', host: '' });
+  });
+  it('no board link → null; the first page in reading order wins', async () => {
+    expect((await run(ITSAX)).board).toBeNull();
+    const site: Site = {
+      ...ITSAX,
+      'https://www.itsax.de/stellen/123': page('https://www.itsax.de/stellen/123', 'Webentwickler (m/w/d) bei Symate GmbH in Dresden.',
+        [['Zur Website des Unternehmens', 'https://www.symate.de/'], ['Alle Stellen', 'https://jobs.lever.co/symate']]),
+      'https://www.symate.de': page('https://www.symate.de/', 'Symate GmbH – Software.', [['Karriere', 'https://symate.jobs.personio.de/']]),
+    };
+    expect((await run(site)).board).toMatchObject({ service: 'lever', account: 'symate' });
+  });
+});
+
 describe('research collect', () => {
   it('ITsax → company site → Impressum: contact filled, 3 pages read', async () => {
     const f = fakeReader(ITSAX);

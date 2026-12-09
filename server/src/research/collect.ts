@@ -1,6 +1,7 @@
-import type { ResearchNews, ResearchSource, VacancyContact } from '@bp/shared';
+import type { CompanyBoardRef, ResearchNews, ResearchSource, VacancyContact } from '@bp/shared';
 import { AppError } from '../errors.js';
 import { isAaHost } from '../vacancies/aa-links.js';
+import { parseCompanyLink } from '../vacancies/sources/company-feeds.js';
 import type { PageLink, PageReader, ReadSession } from '../vacancies/sources/page-reader.js';
 import { contactFromPages, mailtoAddress, type FoundPage } from './contact-merge.js';
 import { hostIsGuess, nameOnPage, nextPages, oneWordNameShown, ownSiteHost, siteOf, unknownPage, websiteCandidates, type PageKind } from './links.js';
@@ -33,6 +34,8 @@ export interface Collected {
   /** News are off (`fetchNews` null): nothing was asked, the card shows no news section at all. */
   newsOff?: boolean;
   sources: ResearchSource[];
+  /** The company's own job board, if a page read is one or links to one (0.19.0); null = none seen. */
+  board?: CompanyBoardRef | null;
 }
 /** `fetchNews` null = news off (0.13.0, Robert 2026-11-23): no news service is ever asked. */
 export interface CollectDeps { reader: PageReader; fetchNews: typeof FetchNews | null; now: () => Date }
@@ -50,6 +53,17 @@ function safeLinks(links: PageLink[]): PageLink[] {
     const u = new URL(l.href);
     return u.username === '' && u.password === '';
   });
+}
+
+/** The first known job board among the pages read, in reading order: each page's own address, then its links. */
+export function boardOf(pages: readonly FoundPage[]): CompanyBoardRef | null {
+  for (const p of pages) {
+    for (const url of [p.url, ...p.links.map((l) => l.href)]) {
+      const b = parseCompanyLink(url);
+      if (b) return b;
+    }
+  }
+  return null;
 }
 
 function emailsOf(page: FoundPage): string[] {
@@ -202,7 +216,7 @@ export async function collect(input: CollectInput, mode: CollectMode, deps: Coll
       ...pages.map((p) => ({ url: p.url, kind: p.kind })),
       ...(news ?? []).map((n) => ({ url: n.url, kind: 'news' as const })),
     ];
-    return { website, pages, contact: contactFromPages(pages, siteOf(website)), news, ...(deps.fetchNews ? {} : { newsOff: true }), sources };
+    return { website, pages, contact: contactFromPages(pages, siteOf(website)), news, ...(deps.fetchNews ? {} : { newsOff: true }), sources, board: boardOf(pages) };
   } finally {
     signal.removeEventListener('abort', stopNews);
     newsStop.abort();
