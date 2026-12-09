@@ -4,7 +4,10 @@ import type { Migration } from '../data/migrate.js';
 import { PROVIDER_IDS, SUPPORTED_LANGUAGES } from '../data/settings.js';
 import { isAaHost, jobdetailUrl } from './aa-links.js';
 
-export const VACANCIES_SCHEMA_VERSION = 7;
+/** Every job-board service a stored board may name (the ones read now are COMPANY_SERVICES). */
+export const COMPANY_SERVICE_IDS = ['greenhouse', 'lever', 'ashby', 'personio'] as const;
+
+export const VACANCIES_SCHEMA_VERSION = 8;
 
 /** migrations[n] turns vacancies.json version n into n + 1 (applied on read; written back on the next save). */
 export const VACANCY_MIGRATIONS: Readonly<Record<number, Migration>> = {
@@ -58,6 +61,8 @@ export const VACANCY_MIGRATIONS: Readonly<Record<number, Migration>> = {
   5: (doc) => doc,
   // 7 (0.17.0): offlineHow / offlineKept on removed favourites; nothing to change.
   6: (doc) => doc,
+  // 8 (0.19.0): remoteDe and research.board; nothing to change, but older apps cannot read them.
+  7: (doc) => doc,
 };
 
 /** Contact fields added in 0.9.1; old contacts get them empty (shared with the package migration). */
@@ -123,6 +128,8 @@ const RESEARCH: JsonSchema = obj({
 }, {
   // 0.13.0: news not looked up (off). Optional, so research stored without it stays valid.
   newsOff: { type: 'boolean' },
+  // 0.19.0: the company's job board found among the pages read.
+  board: nullable(obj({ service: { enum: [...COMPANY_SERVICE_IDS] }, account: str(60), host: str(253) })),
 });
 /** Which contact fields the app filled in by itself (0.13.0); the package copies it with the same schema. */
 export const CONTACT_AUTO: JsonSchema = { type: 'array', maxItems: 7, uniqueItems: true, items: CONTACT_FIELD };
@@ -161,6 +168,8 @@ const VACANCY = obj({
   offlineHow: { enum: ['board', 'page'] },
   offlineKept: { const: true },
   pageCheckedAt: { type: 'string', maxLength: 40 },
+  // 0.19.0: found by the Germany-wide remote search.
+  remoteDe: { const: true },
 });
 
 const FILE = obj({ schemaVersion: { const: VACANCIES_SCHEMA_VERSION }, vacancies: { type: 'array', items: VACANCY } });

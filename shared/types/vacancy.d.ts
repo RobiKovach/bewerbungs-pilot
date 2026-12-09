@@ -47,6 +47,8 @@ export interface CompanyResearch {
   facts: ResearchPoint[];
   sources: ResearchSource[];
   error: ErrorCode | null;
+  /** The company's own job board, seen among the pages the research read (0.19.0). Absent = research from before. */
+  board?: CompanyBoardRef | null;
 }
 /**
  * `provider`: the AI helper that scored it (scores from before 0.8.0: 'claude').
@@ -96,11 +98,13 @@ export interface Vacancy {
   research?: CompanyResearch;
   /** Contact fields the app filled in by itself and the person has not confirmed yet (0.13.0). Absent = none. */
   contactAuto?: ContactField[];
+  /** Found by the Germany-wide remote search and checked to be (almost) fully remote (0.19.0). Absent = no. */
+  remoteDe?: true;
 }
 
 export type SearchRunState = 'idle' | 'running' | 'done' | 'stopped' | 'interrupted' | 'failed';
 export type SearchPhase = 'querying' | 'details' | 'scoring' | 'staleCheck';
-export type FilterReason = 'seen' | 'notRemote' | 'student' | 'internship' | 'apprenticeship';
+export type FilterReason = 'seen' | 'notRemote' | 'notFullyRemote' | 'student' | 'internship' | 'apprenticeship';
 export type SearchWarning = 'someQueriesFailed' | 'tooManyQueries' | 'staleCheckFailed' | 'someCompaniesFailed';
 
 /** How many search days in a row a job title brought nothing new (0.14.0); `day` = the last counted day (YYYY-MM-DD). */
@@ -132,6 +136,8 @@ export interface SearchState {
 /** Applicant systems whose public job boards can be read (0.14.0). */
 export type CompanyService = 'greenhouse' | 'lever' | 'ashby' | 'personio';
 /** A company the person follows (vacancies/companies.json, 0.14.0). */
+/** A company's job board (0.19.0: also kept in the company research). */
+export interface CompanyBoardRef { service: CompanyService; account: string; host: string }
 export interface Company { id: string; name: string; service: CompanyService; account: string; host: string; addedAt: string; lastReadAt: string | null; lastReadFailed: boolean }
 /** `url`: the board's page; `offers`: how many it had at the last read since the app started, null = not read yet. */
 export interface CompanyView extends Company { url: string; offers: number | null }

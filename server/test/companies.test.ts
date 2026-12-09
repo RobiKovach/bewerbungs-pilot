@@ -142,6 +142,19 @@ describe('followed companies', () => {
     expect(fs.readdirSync(path.dirname(file)).some((f) => /^companies\.corrupt-\d+\.json$/.test(f))).toBe(true);
   });
 
+  it('declined boards: empty for an old file, kept across a restart, no duplicates, at most 200 (0.19.0)', async () => {
+    const { ctx } = await setup(() => []);
+    expect(ctx.companies.declined()).toEqual([]);
+    ctx.companies.decline('personio:acme:');
+    ctx.companies.decline('personio:acme:');
+    ctx.companies.load();
+    expect(ctx.companies.declined()).toEqual(['personio:acme:']);
+    for (let i = 0; i < 200; i++) ctx.companies.decline(`lever:c${i}:`);
+    expect(ctx.companies.declined()).toHaveLength(200);
+    expect(ctx.companies.declined()).not.toContain('personio:acme:');
+    expect(ctx.companies.declined().at(-1)).toBe('lever:c199:');
+  });
+
   it('one company is asked at most once in six hours', async () => {
     let now = new Date('2026-11-24T08:00:00Z');
     const read = vi.fn(async () => [offer('lever:acme:1')]);

@@ -292,7 +292,7 @@ describe('0.13.0: vacancies file v4 → v5 (company research, contactAuto)', () 
     const store = new VacancyStore(paths, (e) => events.push(e));
     store.load();
     expect(events).toEqual([]);
-    expect(VACANCIES_SCHEMA_VERSION).toBe(7);
+    expect(VACANCIES_SCHEMA_VERSION).toBe(8);
     expect(store.list()).toEqual(cards);
   });
 
@@ -324,6 +324,22 @@ describe('0.13.0: vacancies file v4 → v5 (company research, contactAuto)', () 
     expect(new VacancyStore(paths).load()).toEqual(ok);
     for (const card of [{ ...vacancy({ id: 'x' }), offlineHow: 'x' }, { ...vacancy({ id: 'x' }), offlineKept: false }]) {
       fs.writeFileSync(paths.file, JSON.stringify({ schemaVersion: 7, vacancies: [card] }));
+      expect(new VacancyStore(paths).load()).toEqual([]);
+    }
+  });
+  it('v7 loads unchanged as 8; remoteDe and research.board are checked (0.19.0)', () => {
+    const { paths } = setup();
+    const board = { service: 'personio', account: 'acme', host: 'acme.jobs.personio.de' };
+    const ok = [vacancy({ id: 'a' }), { ...vacancy({ id: 'b' }), remoteDe: true, research: research({ board }) }, { ...vacancy({ id: 'c' }), research: research({ board: null }) }];
+    fs.writeFileSync(paths.file, JSON.stringify({ schemaVersion: 7, vacancies: ok }));
+    const store = new VacancyStore(paths);
+    expect(store.load()).toEqual(ok);
+    for (const card of [
+      { ...vacancy({ id: 'x' }), remoteDe: false },
+      { ...vacancy({ id: 'x' }), research: research({ board: { ...board, service: 'evil' } }) },
+      { ...vacancy({ id: 'x' }), research: research({ board: { ...board, extra: 1 } }) },
+    ]) {
+      fs.writeFileSync(paths.file, JSON.stringify({ schemaVersion: 8, vacancies: [card] }));
       expect(new VacancyStore(paths).load()).toEqual([]);
     }
   });

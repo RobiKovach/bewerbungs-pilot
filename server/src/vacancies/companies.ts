@@ -10,6 +10,8 @@ import { boardKey, boardUrl, COMPANY_SERVICES, parseCompanyLink, readFeed, type 
 import type { SourceDetails } from './sources/types.js';
 
 export const MAX_COMPANIES = 20;
+/** Suggested boards the person said "No" to (0.19.0). */
+export const MAX_DECLINED = 200;
 /** Gentle use: one company is asked at most once in this time; in between the offers are kept in memory. */
 export const FEED_EVERY_MS = 6 * 3600_000;
 
@@ -23,6 +25,7 @@ export interface CompanyOffers {
 /** The companies the person follows (`vacancies/companies.json`) and their current offers. */
 export class Companies {
   private items: Company[] = [];
+  private declinedKeys: string[] = [];
   private readonly cache = new Map<string, { at: number; offers: SourceDetails[] }>();
 
   constructor(private readonly d: { file: string; logger: Logger; feed?: FeedOptions; read?: typeof readFeed; now?: () => Date }) {}
@@ -30,6 +33,7 @@ export class Companies {
   load(): void {
     this.cache.clear();
     this.items = [];
+    this.declinedKeys = [];
     let raw: unknown;
     try {
       raw = readJson<unknown>(this.d.file);
@@ -43,6 +47,8 @@ export class Companies {
     if (!Array.isArray(list)) { this.setAside(); return; }
     // A broken entry costs only itself.
     this.items = list.filter(isCompany).slice(0, MAX_COMPANIES);
+    const declined = (raw as { declined?: unknown }).declined;
+    this.declinedKeys = Array.isArray(declined) ? declined.filter((k): k is string => typeof k === 'string' && k.length <= 200).slice(-MAX_DECLINED) : [];
   }
 
   list(): CompanyView[] {
@@ -62,6 +68,17 @@ export class Companies {
     const c: Company = { id: crypto.randomUUID(), name, ...board, addedAt: at, lastReadAt: at, lastReadFailed: false };
     this.save([...this.items, c]);
     this.cache.set(c.id, { at: this.ms(), offers });
+  }
+
+  declined(): string[] {
+    return [...this.declinedKeys];
+  }
+
+  /** "No" to a suggested board (`boardKey`), for good; the oldest fall out past MAX_DECLINED. */
+  decline(key: string): void {
+    if (this.declinedKeys.includes(key)) return;
+    this.declinedKeys = [...this.declinedKeys, key].slice(-MAX_DECLINED);
+    this.save(this.items);
   }
 
   /** The cards found through the company stay. */
@@ -119,7 +136,7 @@ export class Companies {
 
   private save(next: Company[]): void {
     fs.mkdirSync(path.dirname(this.d.file), { recursive: true });
-    writeJsonAtomic(this.d.file, { schemaVersion: 1, companies: next });
+    writeJsonAtomic(this.d.file, { schemaVersion: 1, companies: next, declined: this.declinedKeys });
     this.items = next;
   }
 
