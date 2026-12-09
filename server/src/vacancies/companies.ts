@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Company, CompanyView, WishesData } from '@bp/shared';
+import type { Company, CompanySuggestion, CompanyView, Vacancy, WishesData } from '@bp/shared';
 import { CorruptJsonError, readJson, writeJsonAtomic } from '../data/atomic.js';
 import { AppError } from '../errors.js';
 import type { Logger } from '../log.js';
@@ -68,6 +68,30 @@ export class Companies {
     const c: Company = { id: crypto.randomUUID(), name, ...board, addedAt: at, lastReadAt: at, lastReadFailed: false };
     this.save([...this.items, c]);
     this.cache.set(c.id, { at: this.ms(), offers });
+  }
+
+  /**
+   * Boards seen in the research of the person's not-hidden cards (0.19.0) that are neither followed nor declined; one
+   * per board, named after its first card.
+   */
+  suggestions(vacancies: readonly Vacancy[]): CompanySuggestion[] {
+    const followed = new Set(this.items.map(boardKey));
+    const declined = new Set(this.declinedKeys);
+    const out = new Map<string, CompanySuggestion>();
+    for (const v of vacancies) {
+      const b = v.research?.board;
+      if (!b || v.status === 'hidden' || !COMPANY_SERVICES.includes(b.service)) continue;
+      const key = boardKey(b);
+      if (followed.has(key) || declined.has(key)) continue;
+      const known = out.get(key);
+      if (known) { known.vacancyIds.push(v.id); continue; }
+      out.set(key, { key, service: b.service, account: b.account, host: b.host, name: v.company, url: boardUrl(b), vacancyIds: [v.id] });
+    }
+    return [...out.values()];
+  }
+
+  limitReached(): boolean {
+    return this.items.length >= MAX_COMPANIES;
   }
 
   declined(): string[] {

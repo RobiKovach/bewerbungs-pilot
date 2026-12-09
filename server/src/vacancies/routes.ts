@@ -82,6 +82,7 @@ const companyBody = {
   type: 'object', additionalProperties: false, required: ['url', 'name'],
   properties: { url: { type: 'string', minLength: 1, maxLength: L.url }, name: { type: 'string', maxLength: 120, pattern: '\\S' } },
 };
+const declineBody = { type: 'object', additionalProperties: false, required: ['key'], properties: { key: { type: 'string', minLength: 1, maxLength: 200 } } };
 const seenBody = { type: 'object', additionalProperties: false, required: ['startedAt'], properties: { startedAt: { type: ['string', 'null'], maxLength: 40 } } };
 
 const ALLOWED: Record<VacancyStatus, readonly VacancyStatus[]> = {
@@ -125,19 +126,30 @@ export async function registerVacancyRoutes(app: FastifyInstance, d: VacancyRout
     return d.job.state();
   });
 
-  app.get('/api/companies', async () => ({ companies: d.companies.list() }));
+  const companiesView = () => ({ companies: d.companies.list(), suggestions: d.companies.suggestions(d.store.list()), limitReached: d.companies.limitReached() });
+
+  app.get('/api/companies', async () => companiesView());
+
+  // "No" to a suggested board (0.19.0): only a board that is suggested right now can be declined.
+  app.post('/api/companies/suggestions/decline', { schema: { body: declineBody } }, async (req) => {
+    d.activity.refuseDuringRestore();
+    const { key } = req.body as { key: string };
+    if (!d.companies.suggestions(d.store.list()).some((s) => s.key === key)) throw new AppError('BAD_REQUEST', 'not a suggested board', 'companyLink');
+    d.companies.decline(key);
+    return companiesView();
+  });
 
   app.post('/api/companies', { schema: { body: companyBody } }, async (req, reply) => {
     d.activity.refuseDuringRestore();
     const { url, name } = req.body as { url: string; name: string };
     await d.companies.add(url, name, abortOnClose(reply));
-    return { companies: d.companies.list() };
+    return companiesView();
   });
 
   app.delete('/api/companies/:id', { schema: { params: idParams } }, async (req) => {
     d.activity.refuseDuringRestore();
     d.companies.remove((req.params as { id: string }).id);
-    return { companies: d.companies.list() };
+    return companiesView();
   });
 
   app.post('/api/vacancies/search/seen', { schema: { body: seenBody } }, async (req) => {

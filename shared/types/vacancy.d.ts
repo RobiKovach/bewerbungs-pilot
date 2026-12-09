@@ -141,7 +141,9 @@ export interface CompanyBoardRef { service: CompanyService; account: string; hos
 export interface Company { id: string; name: string; service: CompanyService; account: string; host: string; addedAt: string; lastReadAt: string | null; lastReadFailed: boolean }
 /** `url`: the board's page; `offers`: how many it had at the last read since the app started, null = not read yet. */
 export interface CompanyView extends Company { url: string; offers: number | null }
-export interface CompaniesView { companies: CompanyView[] }
+/** A company's job board seen in the research of the person's cards, not followed and not declined (0.19.0). */
+export interface CompanySuggestion extends CompanyBoardRef { key: string; name: string; url: string; vacancyIds: string[] }
+export interface CompaniesView { companies: CompanyView[]; suggestions: CompanySuggestion[]; limitReached: boolean }
 
 /** POST /api/vacancies/similar-titles (0.14.0): proposed job titles; nothing is saved. */
 export interface SimilarTitle { title: string; why: string }
