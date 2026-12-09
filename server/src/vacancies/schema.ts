@@ -5,7 +5,7 @@ import { PROVIDER_IDS, SUPPORTED_LANGUAGES } from '../data/settings.js';
 import { isAaHost, jobdetailUrl } from './aa-links.js';
 
 /** Every job-board service a stored board may name (the ones read now are COMPANY_SERVICES). */
-export const COMPANY_SERVICE_IDS = ['greenhouse', 'lever', 'ashby', 'personio'] as const;
+export const COMPANY_SERVICE_IDS = ['greenhouse', 'lever', 'ashby', 'personio', 'smartrecruiters', 'workable'] as const;
 
 export const VACANCIES_SCHEMA_VERSION = 8;
 

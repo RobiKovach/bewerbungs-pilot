@@ -67,7 +67,8 @@ export class Companies {
     const at = this.stamp();
     const c: Company = { id: crypto.randomUUID(), name, ...board, addedAt: at, lastReadAt: at, lastReadFailed: false };
     this.save([...this.items, c]);
-    this.cache.set(c.id, { at: this.ms(), offers });
+    // SmartRecruiters gives texts only for the offers a search wants: following reads the list alone, so nothing is kept.
+    if (board.service !== 'smartrecruiters') this.cache.set(c.id, { at: this.ms(), offers });
   }
 
   /**
@@ -113,7 +114,8 @@ export class Companies {
   }
 
   /** The offers of every followed company; a company that cannot be read is only counted. */
-  async readAll(signal: AbortSignal): Promise<CompanyOffers> {
+  /** `wanted`: the offers the search would take (SmartRecruiters reads texts only for those, 0.19.0). */
+  async readAll(signal: AbortSignal, wanted?: (o: SourceDetails) => boolean): Promise<CompanyOffers> {
     const out: CompanyOffers = { offers: [], readKeys: [], failed: 0 };
     for (const c of [...this.items]) {
       if (!COMPANY_SERVICES.includes(c.service)) continue;
@@ -122,7 +124,7 @@ export class Companies {
       let offers = known && age >= 0 && age < FEED_EVERY_MS ? known.offers : null;
       if (!offers) {
         try {
-          offers = await this.read(c, c.name, signal);
+          offers = await this.read(c, c.name, signal, wanted);
           this.mark(c.id, false);
           if (this.items.some((x) => x.id === c.id)) this.cache.set(c.id, { at: this.ms(), offers });
         } catch (err) {
@@ -139,8 +141,8 @@ export class Companies {
     return out;
   }
 
-  private read(b: CompanyBoard, name: string, signal: AbortSignal): Promise<SourceDetails[]> {
-    return (this.d.read ?? readFeed)({ service: b.service, account: b.account, host: b.host }, name, signal, this.d.feed);
+  private read(b: CompanyBoard, name: string, signal: AbortSignal, wanted?: (o: SourceDetails) => boolean): Promise<SourceDetails[]> {
+    return (this.d.read ?? readFeed)({ service: b.service, account: b.account, host: b.host }, name, signal, this.d.feed, wanted);
   }
 
   private mark(id: string, failed: boolean): void {
@@ -181,7 +183,7 @@ function isCompany(x: unknown): x is Company {
   // The file never decides which address is asked: the board must be the one its own page link gives.
   let link: string | undefined;
   try { link = boardUrl(c as Company); } catch { return false; }
-  const b = link === undefined ? null : parseCompanyLink(link, ['greenhouse', 'lever', 'ashby', 'personio']);
+  const b = link === undefined ? null : parseCompanyLink(link, COMPANY_SERVICES);
   return b !== null && b.service === c.service && b.account === c.account && b.host === c.host;
 }
 

@@ -6,10 +6,12 @@ import { safeGetBytes, SafeGetError, type SafeGetBase } from './safe-get.js';
 import type { SourceDetails } from './types.js';
 
 /**
- * The public job feeds of four applicant systems (0.14.0). Only companies the person added are read, at most once in
+ * The public job feeds of six applicant systems (0.14.0; SmartRecruiters and Workable since 0.19.0). Only companies the person added are read, at most once in
  * six hours each; only the company's account name leaves the PC. Taking a service out of this list switches it off.
  */
-export const COMPANY_SERVICES: readonly CompanyService[] = ['greenhouse', 'lever', 'ashby', 'personio'];
+export const COMPANY_SERVICES: readonly CompanyService[] = ['greenhouse', 'lever', 'ashby', 'personio', 'smartrecruiters', 'workable'];
+/** SmartRecruiters lists offers without their text: at most this many texts are read per company and read (0.19.0). */
+export const SR_MAX_DETAILS = 20;
 
 /** `host`: the board's own host when the feed depends on it (Personio, Lever), else ''. */
 export interface CompanyBoard { service: CompanyService; account: string; host: string }
@@ -38,6 +40,9 @@ export function parseCompanyLink(link: string, services: readonly CompanyService
   }
   if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') return found('lever', first, host);
   if (host === 'jobs.ashbyhq.com') return found('ashby', first);
+  if (host === 'jobs.smartrecruiters.com' || host === 'careers.smartrecruiters.com') return found('smartrecruiters', first);
+  // apply.workable.com/j/<code> names no company, /api/… is the feed itself.
+  if (host === 'apply.workable.com') return first === 'j' || first === 'api' ? null : found('workable', first);
   const p = PERSONIO.exec(host);
   return p ? found('personio', p[1], host) : null;
 }
@@ -50,6 +55,8 @@ export function boardUrl(b: CompanyBoard): string {
     case 'lever': return `https://${b.host}/${a}`;
     case 'ashby': return `https://jobs.ashbyhq.com/${a}`;
     case 'personio': return `https://${b.host}/`;
+    case 'smartrecruiters': return `https://careers.smartrecruiters.com/${a}`;
+    case 'workable': return `https://apply.workable.com/${a}/`;
   }
 }
 
@@ -60,6 +67,9 @@ export function feedUrl(b: CompanyBoard): string {
     case 'lever': return `https://${b.host === 'jobs.eu.lever.co' ? 'api.eu.lever.co' : 'api.lever.co'}/v0/postings/${a}?mode=json`;
     case 'ashby': return `https://api.ashbyhq.com/posting-api/job-board/${a}`;
     case 'personio': return `https://${b.host}/xml`;
+    case 'smartrecruiters': return `https://api.smartrecruiters.com/v1/companies/${a}/postings?limit=100`;
+    // The documented address (help.workable.com); it answers by a redirect to apply.workable.com.
+    case 'workable': return `https://www.workable.com/api/accounts/${a}?details=true`;
   }
 }
 
@@ -150,6 +160,38 @@ function ashby(b: CompanyBoard, body: unknown): Raw[] | null {
   }));
 }
 
+function workable(b: CompanyBoard, body: unknown): Raw[] | null {
+  const jobs = rec(body).jobs;
+  if (!Array.isArray(jobs)) return null;
+  return jobs.map(rec).map((j) => ({
+    id: str(j.shortcode), title: str(j.title), locations: [str(j.city), ...list(j.locations).map((l) => str(rec(l).city))],
+    remote: j.telecommuting === true ? 'yes' as const : undefined, kind: str(j.employment_type), date: str(j.published_on),
+    url: str(j.url), fallbackUrl: `${boardUrl(b)}j/${encodeURIComponent(str(j.shortcode))}/`, text: htmlToText(str(j.description)),
+  }));
+}
+
+/** The SmartRecruiters list: no text yet (`text: ''`), read per offer by `srText`. */
+function smartrecruiters(b: CompanyBoard, body: unknown): Raw[] | null {
+  const content = rec(body).content;
+  if (!Array.isArray(content)) return null;
+  return content.map(rec).map((j) => {
+    const loc = rec(j.location);
+    return {
+      id: str(j.id), title: str(j.name), locations: [str(loc.city)], remote: loc.remote === true ? 'yes' as const : loc.hybrid === true ? 'partial' as const : undefined,
+      kind: str(rec(j.typeOfEmployment).label), date: str(j.releasedDate), url: '',
+      fallbackUrl: `https://jobs.smartrecruiters.com/${encodeURIComponent(b.account)}/${encodeURIComponent(str(j.id))}`, text: '',
+    };
+  });
+}
+
+/** One SmartRecruiters offer: its text sections and its own page. */
+function srText(body: unknown): { text: string; url: string } | null {
+  const sections = rec(rec(rec(body).jobAd).sections);
+  const text = ['companyDescription', 'jobDescription', 'qualifications', 'additionalInformation']
+    .map((k) => rec(sections[k])).map((s) => [str(s.title), htmlToText(str(s.text))].filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
+  return text ? { text, url: httpsUrl(str(rec(body).postingUrl)) } : null;
+}
+
 /** Every `<name>…</name>` content, in order; linear, so an unclosed tag in a hostile file costs nothing. */
 function blocks(xml: string, name: string): string[] {
   const out: string[] = [];
@@ -200,7 +242,8 @@ export function parseFeed(b: CompanyBoard, name: string, body: string): SourceDe
   else {
     let json: unknown;
     try { json = JSON.parse(body); } catch { return null; }
-    raws = b.service === 'greenhouse' ? greenhouse(b, json) : b.service === 'lever' ? lever(b, json) : ashby(b, json);
+    const parse = { greenhouse, lever, ashby, smartrecruiters, workable }[b.service as Exclude<CompanyService, 'personio'>];
+    raws = parse(b, json);
   }
   return raws?.slice(0, MAX_OFFERS).map((r) => toOffer(b, name, r)).filter((o): o is SourceDetails => o !== null) ?? null;
 }
@@ -210,18 +253,40 @@ export interface FeedOptions extends Pick<SafeGetBase, 'check' | 'lookup' | 'isP
   testBase?: string;
 }
 
-/** All offers of a board. Throws SOURCE_UNAVAILABLE (reason companyRead) or LLM_CANCELLED. */
-export async function readFeed(b: CompanyBoard, name: string, signal: AbortSignal, opts: FeedOptions = {}): Promise<SourceDetails[]> {
+/**
+ * All offers of a board. Throws SOURCE_UNAVAILABLE (reason companyRead) or LLM_CANCELLED. `wanted`: SmartRecruiters
+ * only — its list has no text, so the text is read for at most SR_MAX_DETAILS wanted offers (newest first); an offer
+ * without text is left out. No `wanted` (following a company) = only the list is read.
+ */
+export async function readFeed(b: CompanyBoard, name: string, signal: AbortSignal, opts: FeedOptions = {}, wanted?: (o: SourceDetails) => boolean): Promise<SourceDetails[]> {
   const { testBase, ...net } = opts;
   const url = testBase ? `${testBase}/feeds/${b.service}/${encodeURIComponent(b.account)}` : feedUrl(b);
-  let body: string;
-  try {
-    body = new TextDecoder().decode(await safeGetBytes(url, { ...net, maxBytes: MAX_BYTES, timeoutMs: TIMEOUT_MS, signal, allowHosts: [new URL(url).hostname] }));
-  } catch (err) {
-    if (signal.aborted) throw new AppError('LLM_CANCELLED', 'stopped', 'cancelledByUser');
-    throw new AppError('SOURCE_UNAVAILABLE', `${b.service}: ${err instanceof SafeGetError ? err.why : 'network'}`, 'companyRead');
-  }
-  const offers = parseFeed(b, name, body);
+  // Workable's documented address redirects to its apply host.
+  const hosts = [new URL(url).hostname, ...(b.service === 'workable' && !testBase ? ['apply.workable.com'] : [])];
+  const get = async (u: string, allowHosts: string[]) => {
+    try {
+      return new TextDecoder().decode(await safeGetBytes(u, { ...net, maxBytes: MAX_BYTES, timeoutMs: TIMEOUT_MS, signal, allowHosts }));
+    } catch (err) {
+      if (signal.aborted) throw new AppError('LLM_CANCELLED', 'stopped', 'cancelledByUser');
+      throw new AppError('SOURCE_UNAVAILABLE', `${b.service}: ${err instanceof SafeGetError ? err.why : 'network'}`, 'companyRead');
+    }
+  };
+  const offers = parseFeed(b, name, await get(url, hosts));
   if (!offers) throw new AppError('SOURCE_UNAVAILABLE', `${b.service}: unexpected answer`, 'companyRead');
-  return offers;
+  if (b.service !== 'smartrecruiters') return offers;
+  const due = wanted ? offers.filter(wanted).sort((x, y) => y.publishedAt.localeCompare(x.publishedAt)).slice(0, SR_MAX_DETAILS) : [];
+  const out: SourceDetails[] = [];
+  for (const o of due) {
+    const id = o.sourceId.slice(boardKey(b).length);
+    const detail = testBase ? `${url}/${encodeURIComponent(id)}` : `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(b.account)}/postings/${encodeURIComponent(id)}`;
+    let t: { text: string; url: string } | null = null;
+    try {
+      t = srText(JSON.parse(await get(detail, [new URL(detail).hostname])));
+    } catch (err) {
+      if (signal.aborted || (err instanceof AppError && err.code === 'LLM_CANCELLED')) throw err;
+      // One offer that cannot be read costs only itself.
+    }
+    if (t) out.push({ ...o, text: t.text.slice(0, L.text), url: t.url || o.url });
+  }
+  return out;
 }

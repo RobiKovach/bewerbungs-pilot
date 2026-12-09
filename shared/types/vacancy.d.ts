@@ -134,7 +134,7 @@ export interface SearchState {
 }
 
 /** Applicant systems whose public job boards can be read (0.14.0). */
-export type CompanyService = 'greenhouse' | 'lever' | 'ashby' | 'personio';
+export type CompanyService = 'greenhouse' | 'lever' | 'ashby' | 'personio' | 'smartrecruiters' | 'workable';
 /** A company the person follows (vacancies/companies.json, 0.14.0). */
 /** A company's job board (0.19.0: also kept in the company research). */
 export interface CompanyBoardRef { service: CompanyService; account: string; host: string }

@@ -228,7 +228,7 @@ export class SearchJob {
         this.d.logger.warn('search_query_failed', { code: err instanceof AppError ? err.code : 'UNKNOWN' });
       }
     }
-    const feeds = await this.d.companies?.readAll(signal) ?? { offers: [], readKeys: [], failed: 0 };
+    const feeds = await this.d.companies?.readAll(signal, (o) => fitsWishes(o, wishes)) ?? { offers: [], readKeys: [], failed: 0 };
     if (feeds.failed > 0) warnings.add('someCompaniesFailed');
     // Arbeitsagentur is down, but at least one company could be read: the search goes on with that.
     if (queries.length > 0 && failures === queries.length && feeds.readKeys.length === 0) throw lastError;
