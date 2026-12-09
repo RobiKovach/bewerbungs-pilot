@@ -47,6 +47,7 @@ import { addressRules, emptyTestSource, testPagesPort } from './vacancies/source
 import { AaContactWindow } from './vacancies/sources/aa-contact-window.js';
 import { HttpPdfFetcher } from './vacancies/sources/pdf-fetch.js';
 import { MANUAL_TEXT_MIN } from './vacancies/tasks/extract-manual.js';
+import { RemoteRejects } from './vacancies/remote-rejects.js';
 import { Companies } from './vacancies/companies.js';
 import { DailySearch } from './vacancies/daily-search.js';
 import { assertWishesComplete, SearchJob } from './vacancies/search-job.js';
@@ -180,8 +181,10 @@ async function main(): Promise<void> {
     feed: testFeeds === null ? {} : { testBase: `http://127.0.0.1:${testFeeds}`, check: feedRules.check, isPublic: feedRules.addressOk },
   });
   if (!newerData) companies.load();
+  const remoteRejects = new RemoteRejects({ file: path.join(path.dirname(paths.companies), 'remote-rejects.json'), logger });
+  if (!newerData) remoteRejects.load();
   const searchJob = new SearchJob({
-    companies,
+    companies, remoteRejects,
     store: vacancyStore, source: vacancySource, queue, logger,
     profile: () => profileStore.get(), language: () => settings.get().language ?? 'en',
     publishedWithinDays: () => settings.get().vacancies.publishedWithinDays, stateFile: paths.searchState,

@@ -28,7 +28,8 @@ export function isStudent(profile: Profile): boolean {
  * Cheap checks before Claude sees anything (spec, section 4). It leaves level, languages, salary and skills to Claude on
  * purpose: those are easy to get wrong with rules and would drop good offers.
  */
-export function filterHits(hits: readonly SourceHit[], profile: Profile, existing: readonly Vacancy[]): FilterResult {
+/** `remoteOnly`: hits only the Germany-wide remote search found (0.19.0): their text decides later, not the remote field. */
+export function filterHits(hits: readonly SourceHit[], profile: Profile, existing: readonly Vacancy[], opts: { remoteOnly?: ReadonlySet<string> } = {}): FilterResult {
   const wishes = profile.sections.wishes.data;
   const student = isStudent(profile);
   const passed: SourceHit[] = [];
@@ -39,7 +40,7 @@ export function filterHits(hits: readonly SourceHit[], profile: Profile, existin
   const reasonFor = (h: SourceHit): FilterReason | null => {
     const key = pairKey(h.company, h.title);
     if (seenIds.has(h.sourceId) || (key !== null && seenPairs.has(key)) || findDuplicate(existing, h)) return 'seen';
-    if (wishes.remote === 'remote' && h.remote !== 'yes' && h.remote !== 'partial') return 'notRemote';
+    if (wishes.remote === 'remote' && !opts.remoteOnly?.has(h.sourceId) && h.remote !== 'yes' && h.remote !== 'partial') return 'notRemote';
     if (!student && STUDENT.test(h.title)) return 'student';
     if (!wishes.employmentTypes.includes('internship') && INTERNSHIP.test(h.title)) return 'internship';
     if (!wishes.employmentTypes.includes('apprenticeship') && APPRENTICESHIP.test(h.title)) return 'apprenticeship';

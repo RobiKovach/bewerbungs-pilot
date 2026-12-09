@@ -188,7 +188,9 @@ describe('search with companies', () => {
   });
 
   it('the same offer on both boards is taken once', async () => {
-    const { ctx, add, search } = await setup(() => [offer('lever:acme:1', { title: 'Webentwickler (m/w/d)' })], { aa: () => [hit({ company: 'Acme GmbH', title: 'Webentwickler' })] });
+    // One Arbeitsagentur offer, returned by the city and by the remote query alike (0.19.0).
+    const aaOffer = hit({ company: 'Acme GmbH', title: 'Webentwickler' });
+    const { ctx, add, search } = await setup(() => [offer('lever:acme:1', { title: 'Webentwickler (m/w/d)' })], { aa: () => [aaOffer] });
     await add();
     expect(await search()).toMatchObject({ toScore: 1, filteredOut: { seen: 1 } });
     expect(ctx.vacancyStore.list().map((v) => v.source)).toEqual(['arbeitsagentur']);

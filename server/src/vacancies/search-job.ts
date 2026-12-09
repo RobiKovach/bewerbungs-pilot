@@ -8,6 +8,8 @@ import type { Logger } from '../log.js';
 import { fitsWishes, type Companies } from './companies.js';
 import { findDuplicate } from './dedup.js';
 import { filterHits } from './filter.js';
+import { isFullyRemote } from './remote-check.js';
+import type { RemoteRejects } from './remote-rejects.js';
 import type { OfferKind, SearchQuery, SourceDetails, SourceHit, VacancySource, WorkTime } from './sources/types.js';
 import type { VacancyStore } from './store.js';
 import { SCORE_BATCH, scoreTask, toScores, type ScoreInput, type ScoreOutput } from './tasks/score.js';
@@ -15,6 +17,8 @@ import { SCORE_BATCH, scoreTask, toScores, type ScoreInput, type ScoreOutput } f
 export const MAX_QUERIES = 30;
 export const MAX_NEW_PER_SEARCH = 50;
 export const MAX_STALE_CHECKS = 100;
+/** Texts of Germany-wide remote offers read per search for the full-remote check (0.19.0); not part of maxNew. */
+export const MAX_REMOTE_DETAILS = 40;
 const WORK_TIMES: readonly WorkTime[] = ['fulltime', 'parttime', 'minijob'];
 
 export function assertWishesComplete(w: WishesData): void {
@@ -27,19 +31,21 @@ const cleanTitles = (w: WishesData) => [...new Set(w.jobTitles.map((t) => t.trim
 
 export function planQueries(w: WishesData, publishedWithinDays: number): { queries: SearchQuery[]; truncated: boolean } {
   const titles = cleanTitles(w);
-  const places: (string | null)[] = w.remote === 'remote' ? [null] : [...new Set(w.locations.map((l) => l.trim()).filter(Boolean))];
+  const places: (string | null)[] = w.remote === 'remote' ? [] : [...new Set(w.locations.map((l) => l.trim()).filter(Boolean))];
+  // 0.19.0: remote offers from all of Germany, after the city queries (so a cut keeps the city).
+  const remoteDe = w.remote !== 'onsite';
   const workTimes = WORK_TIMES.filter((t) => w.employmentTypes.includes(t));
   const kinds: OfferKind[] = [];
   if (workTimes.length > 0 || !w.employmentTypes.some((t) => t === 'apprenticeship' || t === 'internship')) kinds.push('work');
   if (w.employmentTypes.includes('apprenticeship')) kinds.push('apprenticeship');
   if (w.employmentTypes.includes('internship')) kinds.push('internship');
   const all: SearchQuery[] = [];
-  for (const jobTitle of titles) for (const location of places) for (const kind of kinds) {
-    all.push({
-      jobTitle, location, radiusKm: location === null ? null : w.radiusKm, kind, workTimes: kind === 'work' ? workTimes : [],
-      publishedWithinDays, includeTemporaryAgencies: w.includeTemporaryAgencies,
-    });
-  }
+  const add = (jobTitle: string, location: string | null, kind: OfferKind, remote: boolean) => all.push({
+    jobTitle, location, radiusKm: location === null ? null : w.radiusKm, kind, workTimes: kind === 'work' ? workTimes : [],
+    publishedWithinDays, includeTemporaryAgencies: w.includeTemporaryAgencies, remoteDe: remote,
+  });
+  for (const jobTitle of titles) for (const location of places) for (const kind of kinds) add(jobTitle, location, kind, false);
+  if (remoteDe) for (const jobTitle of titles) for (const kind of kinds) add(jobTitle, null, kind, true);
   return { queries: all.slice(0, MAX_QUERIES), truncated: all.length > MAX_QUERIES };
 }
 
@@ -114,6 +120,8 @@ export interface SearchJobDeps {
    * lane, and would hold the search for minutes for nothing (0.17.0 final review I2). Absent = always free.
    */
   browserFree?: () => boolean;
+  /** Remote offers the full-remote check turned down (0.19.0). Absent = nothing remembered. */
+  remoteRejects?: Pick<RemoteRejects, 'has' | 'add'>;
 }
 
 /** AI errors that end the whole scoring phase instead of failing one batch. */
@@ -202,9 +210,13 @@ export class SearchJob {
     const failedTitles = new Set<string>();
     let failures = 0;
     let lastError: unknown = null;
+    // 0.19.0: which offers a city query found, and which the Germany-wide remote search.
+    const cityIds = new Set<string>();
+    const remoteFound = new Set<string>();
     for (const q of queries) {
       try {
         for (const h of await this.d.source.search(q, signal)) {
+          (q.remoteDe ? remoteFound : cityIds).add(h.sourceId);
           if (!hits.has(h.sourceId)) { hits.set(h.sourceId, h); titleOf.set(h.sourceId, q.jobTitle); }
         }
       } catch (err) {
@@ -224,20 +236,28 @@ export class SearchJob {
     const companyOffers = new Map(feeds.offers.filter((o) => fitsWishes(o, wishes)).map((o) => [o.sourceId, o]));
     for (const [id, o] of companyOffers) { hits.set(id, o); titleOf.set(id, COMPANIES); }
 
+    // An offer a city query also found is a city offer: no text check, no remote mark.
+    const remoteOnly = new Set([...remoteFound].filter((id) => !cityIds.has(id) && !companyOffers.has(id)));
+
     // 2. Filter + limit
-    const { passed, rejected } = filterHits([...hits.values()], profile, this.d.store.list());
+    const { passed, rejected } = filterHits([...hits.values()], profile, this.d.store.list(), { remoteOnly });
     const filteredOut: Partial<Record<FilterReason, number>> = {};
     for (const r of rejected) filteredOut[r.reason] = (filteredOut[r.reason] ?? 0) + 1;
+    this.set({ phase: 'details' });
+    const remote = await this.checkRemote(passed, remoteOnly, filteredOut, warnings, signal);
+    const kept = passed.filter((h) => !remoteOnly.has(h.sourceId) || remote.checked.has(h.sourceId));
     const titles = [...new Set(queries.map((q) => q.jobTitle))];
-    const take = takeFairly(passed, (h) => titleOf.get(h.sourceId) ?? '', companyOffers.size > 0 ? [...titles, COMPANIES] : titles, maxNew);
+    const take = takeFairly(kept, (h) => titleOf.get(h.sourceId) ?? '', companyOffers.size > 0 ? [...titles, COMPANIES] : titles, maxNew);
     let toScore = take.length;
-    this.set({ found: hits.size, filteredOut, afterFilter: passed.length, toScore, moreAvailable: passed.length - take.length, warnings: [...warnings] });
+    this.set({ found: hits.size, filteredOut, afterFilter: kept.length, toScore, moreAvailable: kept.length - take.length + remote.waiting, warnings: [...warnings] });
 
     // 3. Texts → cards
     this.set({ phase: 'details' });
     for (const [i, h] of take.entries()) {
       // A company's board already gave the whole text.
-      const own = companyOffers.get(h.sourceId);
+      const fromCompany = companyOffers.get(h.sourceId);
+      // A company's board, or the remote check, already gave the text.
+      const own = fromCompany ?? remote.checked.get(h.sourceId);
       if (!own && i > 0 && this.pauseMs > 0) await pause(this.pauseMs, signal);
       if (signal.aborted) throw new AppError('LLM_CANCELLED', 'search stopped', 'cancelledByUser');
       let full;
@@ -255,7 +275,7 @@ export class SearchJob {
       }
       let card;
       try {
-        card = this.d.store.add(this.cardFrom(full, own ? 'company' : 'arbeitsagentur'), full.text);
+        card = this.d.store.add(this.cardFrom(full, fromCompany ? 'company' : 'arbeitsagentur', remoteOnly.has(h.sourceId)), full.text);
       } catch (err) {
         if (isCancel(err, signal)) throw err;
         toScore--;
@@ -307,7 +327,7 @@ export class SearchJob {
     await this.checkPastedLinks(signal);
 
     const searched = new Set(titles.filter((t) => !failedTitles.has(t)));
-    const withNew = new Set(passed.map((h) => titleOf.get(h.sourceId) ?? ''));
+    const withNew = new Set(kept.map((h) => titleOf.get(h.sourceId) ?? ''));
     const titleRuns = nextTitleRuns(this.current.titleRuns ?? [], cleanTitles(wishes), searched, withNew, this.stamp().slice(0, 10));
     this.set({ state: 'done', phase: null, warnings: [...warnings], finishedAt: this.stamp(), titleRuns });
     this.d.logger.info('search_finished', { found: hits.size, toScore, scored });
@@ -375,8 +395,47 @@ export class SearchJob {
     }
   }
 
-  private cardFrom(h: SourceDetails, source: Vacancy['source']): Vacancy {
+  /**
+   * Germany-wide remote offers (0.19.0): their text is read here, in a budget of its own (not maxNew), and only the
+   * (almost) fully remote ones go on. Turned-down offers are remembered; unreadable or over-budget ones just wait.
+   */
+  private async checkRemote(
+    passed: readonly SourceHit[], remoteOnly: ReadonlySet<string>, filteredOut: Partial<Record<FilterReason, number>>,
+    warnings: Set<SearchWarning>, signal: AbortSignal,
+  ): Promise<{ checked: Map<string, SourceDetails>; waiting: number }> {
+    const checked = new Map<string, SourceDetails>();
+    const turnedDown: string[] = [];
+    let read = 0;
+    let waiting = 0;
+    const no = () => { filteredOut.notFullyRemote = (filteredOut.notFullyRemote ?? 0) + 1; };
+    try {
+      for (const h of passed) {
+        if (!remoteOnly.has(h.sourceId)) continue;
+        if (this.d.remoteRejects?.has(h.sourceId)) { no(); continue; }
+        if (read >= MAX_REMOTE_DETAILS) { waiting++; continue; }
+        if (read > 0 && this.pauseMs > 0) await pause(this.pauseMs, signal);
+        if (signal.aborted) throw new AppError('LLM_CANCELLED', 'search stopped', 'cancelledByUser');
+        read++;
+        let full: SourceDetails | null = null;
+        try {
+          full = await this.d.source.details(h.sourceId, signal);
+        } catch (err) {
+          if (isCancel(err, signal)) throw err;
+          warnings.add('someQueriesFailed');
+        }
+        if (!full) continue;
+        if (isFullyRemote(full.title, full.text, full.remote)) checked.set(h.sourceId, full);
+        else { turnedDown.push(h.sourceId); no(); }
+      }
+    } finally {
+      this.d.remoteRejects?.add(turnedDown);
+    }
+    return { checked, waiting };
+  }
+
+  private cardFrom(h: SourceDetails, source: Vacancy['source'], remoteDe = false): Vacancy {
     return {
+      ...(remoteDe ? { remoteDe: true as const } : {}),
       id: this.newId(), source, sourceId: h.sourceId, addedManually: false, title: h.title, company: h.company,
       locations: h.locations, remote: h.remote, employment: h.employment, salaryText: h.salaryText, publishedAt: h.publishedAt,
       foundAt: this.stamp(), url: h.url, contact: null, hasText: false, status: 'new', scoreState: 'pending', score: null, hiddenAt: null,

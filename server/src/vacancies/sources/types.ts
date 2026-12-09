@@ -11,6 +11,8 @@ export interface SearchQuery {
   workTimes: WorkTime[];
   publishedWithinDays: number;
   includeTemporaryAgencies: boolean;
+  /** The Germany-wide remote search (0.19.0): "<title> remote", no place. */
+  remoteDe: boolean;
 }
 
 export interface SourceHit {

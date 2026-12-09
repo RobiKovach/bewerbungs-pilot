@@ -8,7 +8,7 @@ const fixture = (name: string) => JSON.parse(fs.readFileSync(new URL(`./fixtures
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const QUERY: SearchQuery = {
   jobTitle: 'Frontend Developer', location: 'Dresden', radiusKm: 30, kind: 'work', workTimes: ['fulltime', 'parttime'],
-  publishedWithinDays: 14, includeTemporaryAgencies: false,
+  publishedWithinDays: 14, includeTemporaryAgencies: false, remoteDe: false,
 };
 const signal = () => new AbortController().signal;
 

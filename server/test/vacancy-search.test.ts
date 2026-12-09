@@ -35,18 +35,18 @@ const run = async (job: SearchJob) => { job.start(); await job.whenIdle(); retur
 describe('planQueries', () => {
   const w = (over: object) => ({ ...profileWithWishes({}).sections.wishes.data, ...over });
   it('one query per title × location, work kind with the wished work times', () => {
-    const { queries, truncated } = planQueries(w({ jobTitles: ['A', 'B'], locations: ['Dresden', 'Leipzig'], radiusKm: 25, employmentTypes: ['fulltime', 'parttime'] }), 7);
+    const { queries, truncated } = planQueries(w({ jobTitles: ['A', 'B'], locations: ['Dresden', 'Leipzig'], radiusKm: 25, employmentTypes: ['fulltime', 'parttime'], remote: 'onsite' }), 7);
     expect(truncated).toBe(false);
     expect(queries).toHaveLength(4);
-    expect(queries[0]).toEqual<SearchQuery>({ jobTitle: 'A', location: 'Dresden', radiusKm: 25, kind: 'work', workTimes: ['fulltime', 'parttime'], publishedWithinDays: 7, includeTemporaryAgencies: true });
+    expect(queries[0]).toEqual<SearchQuery>({ jobTitle: 'A', location: 'Dresden', radiusKm: 25, kind: 'work', workTimes: ['fulltime', 'parttime'], publishedWithinDays: 7, includeTemporaryAgencies: true, remoteDe: false });
   });
   it('remote only → all of Germany, even with cities', () => {
     const { queries } = planQueries(w({ jobTitles: ['A'], locations: ['Dresden'], remote: 'remote' }), 14);
     expect(queries.map((q) => q.location)).toEqual([null]);
   });
   it('no employment types → work without work-time filter; internship and apprenticeship are extra kinds', () => {
-    expect(planQueries(w({ jobTitles: ['A'], locations: ['X'] }), 14).queries.map((q) => [q.kind, q.workTimes])).toEqual([['work', []]]);
-    const kinds = planQueries(w({ jobTitles: ['A'], locations: ['X'], employmentTypes: ['internship', 'apprenticeship'] }), 14).queries.map((q) => q.kind);
+    expect(planQueries(w({ jobTitles: ['A'], locations: ['X'], remote: 'onsite' }), 14).queries.map((q) => [q.kind, q.workTimes])).toEqual([['work', []]]);
+    const kinds = planQueries(w({ jobTitles: ['A'], locations: ['X'], employmentTypes: ['internship', 'apprenticeship'], remote: 'onsite' }), 14).queries.map((q) => q.kind);
     expect(kinds).toEqual(['apprenticeship', 'internship']);
   });
   it('caps at MAX_QUERIES and says so; skips blank and repeated titles', () => {

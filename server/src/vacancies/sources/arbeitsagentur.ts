@@ -146,8 +146,8 @@ function toHit(raw: unknown): SourceHit | null {
 }
 
 export function buildSearchUrl(q: SearchQuery, page: number): string {
-  const p = new URLSearchParams({ was: q.jobTitle });
-  if (q.location) {
+  const p = new URLSearchParams({ was: q.remoteDe ? `${q.jobTitle} remote` : q.jobTitle });
+  if (q.location && !q.remoteDe) {
     p.set('wo', q.location);
     if (q.radiusKm !== null) p.set('umkreis', String(q.radiusKm));
   }
