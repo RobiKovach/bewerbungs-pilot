@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import type { ApplicationPackage } from '@bp/shared';
 import { AppError } from '../../errors.js';
 import { applicationEmail } from '../../mail/compose.js';
+import { selfCopy } from '../../mail/mailer.js';
 import { addStatus, assertEditable } from '../status.js';
 import { cvHtml } from '../render/cv.js';
 import { attachmentFileName, fileNames } from '../render/html.js';
@@ -94,7 +95,7 @@ export function registerSendRoutes(app: FastifyInstance, d: ApplicationRouteDeps
         throw new AppError('CONFLICT', 'the sent email could not be recorded on this package', current.history.length >= L.history ? 'historyFull' : undefined);
       }
       const { messageId, threadId } = await d.mailer.send(config, password, {
-        from: { name: config.senderName, address: config.address }, to, bcc: config.address, subject, text: body, attachments,
+        from: { name: config.senderName, address: config.address }, to, ...selfCopy(config), subject, text: body, attachments,
       });
       const at = now().toISOString();
       try {

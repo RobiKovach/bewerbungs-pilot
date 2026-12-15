@@ -53,6 +53,18 @@ describe('reminder', () => {
     expect(ctx.mailer.sent[1].mail.threadId).toBe('1a13e5cfb151d3ae');
   });
 
+  it('Google mailbox: no blind copy to self on application, reminder or reply (Gmail keeps them in "Sent")', async () => {
+    const { ctx, id } = await setup();
+    ctx.settings.setMail({ kind: 'google', address: 'max@gmail.com', senderName: 'Max Mustermann', provider: 'gmail' });
+    expect((await sendTo(ctx, id)).statusCode).toBe(200);
+    age(ctx, id);
+    expect((await post(ctx, `/api/applications/${id}/follow-up/send`, BODY)).statusCode).toBe(200);
+    expect((await status(ctx, id, 'rejected')).statusCode).toBe(200);
+    expect((await post(ctx, `/api/applications/${id}/reply/send`, BODY)).statusCode).toBe(200);
+    expect(ctx.mailer.sent).toHaveLength(3);
+    for (const s of ctx.mailer.sent) expect(s.mail.bcc).toBeUndefined();
+  });
+
   it('SMTP mailbox: no conversation id is ever passed on (SMTP threads by In-Reply-To)', async () => {
     const { ctx, id } = await sentPackage();
     ctx.applicationStore.update(id, (p) => { p.history.find((h) => h.kind === 'sent')!.threadId = 'abc123'; });

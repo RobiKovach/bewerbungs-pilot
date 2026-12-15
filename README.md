@@ -253,7 +253,7 @@ from 0 to 100 and says in two or three points why it fits and what is missing.
   it (see the [privacy policy](https://robikovach.github.io/bewerbungs-pilot/privacy.html)).
   For other providers you use an app password (a separate password for apps): GMX, WEB.DE, T-Online, Yahoo and iCloud are filled in
   automatically; others (e.g. Outlook.com) are entered by hand.
-- Send an approved package from the app: you see and can edit the email first, and a copy goes to your own mailbox.
+- Send an approved package from the app: you see and can edit the email first. With Gmail the email is kept in "Sent"; with other providers a blind copy goes to your own mailbox.
 - Applied on a company website instead? Mark the application as submitted.
 - Track the status and history of every application (sent, interview, rejected, offer, withdrawn) on the Applications page.
   A package that was sent can no longer be changed.

@@ -13,6 +13,14 @@ export interface OutgoingMail {
   threadId?: string;
 }
 
+/**
+ * Blind copy to the user's own mailbox. SMTP does not put a sent email into "Sent", so the copy is the user's only
+ * record there; Gmail (API) keeps every sent email in "Sent" itself, so a copy would only land twice in the inbox.
+ */
+export function selfCopy(config: MailSettings): { bcc?: string } {
+  return config.kind === 'google' ? {} : { bcc: config.address };
+}
+
 /** `threadId` only from the Gmail API (Gmail rewrites Message-ID, so replies are threaded by conversation id). */
 export interface SentMail { messageId: string; threadId?: string }
 

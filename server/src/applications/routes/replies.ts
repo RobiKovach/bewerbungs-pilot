@@ -4,6 +4,7 @@ import type { ApplicationPackage } from '@bp/shared';
 import { AppError } from '../../errors.js';
 import { abortOnClose } from '../../http.js';
 import { followUpEmail, rejectionReply, replySubject } from '../../mail/compose.js';
+import { selfCopy } from '../../mail/mailer.js';
 import { addEvent } from '../status.js';
 import { followUpOpen } from '../follow-up.js';
 import { packageContext } from '../tasks/context.js';
@@ -42,7 +43,7 @@ export function registerReplyRoutes(app: FastifyInstance, d: ApplicationRouteDep
       const original = sentEntry?.messageId;
       // SMTP: In-Reply-To with the real Message-ID. Gmail API: Gmail rewrites Message-ID, so join its conversation instead.
       const { messageId, threadId } = await d.mailer.send(config, secret, {
-        from: { name: config.senderName, address: config.address }, to: mail.to, bcc: config.address, subject: mail.subject, text: mail.body, attachments: [],
+        from: { name: config.senderName, address: config.address }, to: mail.to, ...selfCopy(config), subject: mail.subject, text: mail.body, attachments: [],
         ...(original && /^<[^<>\s]+@[^<>\s]+>$/.test(original) ? { inReplyTo: original } : {}),
         ...(config.kind === 'google' && sentEntry?.threadId ? { threadId: sentEntry.threadId } : {}),
       });

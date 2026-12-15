@@ -11,6 +11,9 @@ Newest first. The short version of every release is also on the [Releases page](
 - **Follow a company in one click.** When the research of a card finds the company's careers page on a supported system,
   the card asks "Follow it?" — Follow or No (remembered). The same suggestions are listed under "Companies I follow".
 - **Two more careers-page systems:** SmartRecruiters and Workable, next to Greenhouse, Lever, Ashby and Personio.
+- **No second copy of your own emails with Gmail.** Applications, reminders and replies sent through Google no longer
+  arrive in your inbox again as a blind copy — Gmail keeps them in "Sent" anyway. With other providers (GMX, WEB.DE …)
+  the blind copy stays, because there it is the only record of the sent email.
 
 ## What's new in 0.18.3
 
