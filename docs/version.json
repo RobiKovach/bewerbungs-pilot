@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "latest": "0.18.3",
-  "released": "2026-12-08",
-  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.18.3",
+  "latest": "0.19.0",
+  "released": "2026-12-16",
+  "url": "https://github.com/RobiKovach/bewerbungs-pilot/releases/tag/v0.19.0",
   "notes": {
-    "uk": "Програма знову запускається після перезавантаження комп'ютера: раніше вона могла чекати сама на себе й казати «програма не відповіла».",
-    "en": "The app starts again after a restart of the computer: before, it could wait for itself and only say \"the program did not answer\".",
-    "de": "Das Programm startet nach einem Neustart des Computers wieder: Vorher konnte es auf sich selbst warten und nur „Das Programm antwortet nicht“ melden.",
-    "ru": "Программа снова запускается после перезагрузки компьютера: раньше она могла ждать сама себя и писать «программа не ответила».",
-    "pl": "Program znów uruchamia się po ponownym uruchomieniu komputera: wcześniej mógł czekać sam na siebie i pokazywać „program nie odpowiedział”.",
-    "ro": "Programul pornește din nou după repornirea calculatorului: înainte putea să se aștepte pe sine și să afișeze „programul nu a răspuns”."
+    "uk": "Більше вакансій: повністю віддалена робота по всій Німеччині, сторінки вакансій SmartRecruiters і Workable, стежити за фірмою одним кліком. З Gmail копії власних листів більше не приходять.",
+    "en": "More job offers: fully remote jobs across Germany, SmartRecruiters and Workable careers pages, follow a company in one click. With Gmail, copies of your own emails no longer arrive.",
+    "de": "Mehr Stellen: komplett remote in ganz Deutschland, Karriereseiten von SmartRecruiters und Workable, Firmen mit einem Klick folgen. Mit Gmail kommen keine Kopien der eigenen E-Mails mehr an.",
+    "ru": "Больше вакансий: полностью удалённая работа по всей Германии, страницы вакансий SmartRecruiters и Workable, следить за фирмой одним кликом. С Gmail копии собственных писем больше не приходят.",
+    "pl": "Więcej ofert: praca w pełni zdalna w całych Niemczech, strony ofert SmartRecruiters i Workable, obserwowanie firmy jednym kliknięciem. Z Gmailem kopie własnych e-maili już nie przychodzą.",
+    "ro": "Mai multe oferte: muncă complet la distanță în toată Germania, paginile de cariere SmartRecruiters și Workable, urmărirea unei firme cu un clic. Cu Gmail nu mai vin copii ale propriilor e-mailuri."
   },
-  "sha256": "413bd0cc1c1a9aca734aceced368c8a2d9e16a03350cd856596f9ec0c9b745c6"
+  "sha256": "2fca9eccf37c3896ac654dfbc7c11899840539add9babc86f97e1be67cab21c1"
 }
